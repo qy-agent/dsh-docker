@@ -136,11 +136,11 @@ docker compose restart dsh
 
 ### DSH 沙箱
 
-镜像安装 Debian 的 `bubblewrap` 包，提供 `/usr/bin/bwrap`，版本记录在 `/opt/dsh-image/versions.json`。Compose 设置 `seccomp=unconfined` 和 `apparmor=unconfined`，允许 `node` 用户通过非特权用户命名空间创建 bwrap 所需的挂载与 PID 命名空间。这会放开容器默认的 seccomp 和 AppArmor 限制；DSH 命令的文件访问范围由 bwrap 挂载规则约束。
+镜像安装 Debian 的 `bubblewrap` 包，提供 `/usr/bin/bwrap`，版本记录在 `/opt/dsh-image/versions.json`。Compose 设置 `seccomp=unconfined`、`apparmor=unconfined` 和 `systempaths=unconfined`，允许 `node` 用户通过非特权用户命名空间创建 bwrap 所需的挂载与 PID 命名空间，并在新 PID 命名空间中挂载 `/proc`。Docker 默认屏蔽或只读挂载的 `/proc` 子路径会让部分内核拒绝嵌套的 procfs 挂载，例如 Orange Pi 的 `6.1.43-rockchip-rk3588` 内核；`systempaths=unconfined` 解除这项限制。这会放开容器默认的 seccomp、AppArmor 和系统路径屏蔽/只读限制；DSH 命令的文件访问范围仍由 bwrap 挂载规则约束，应用以 `node` 用户运行。
 
 默认 `DSH_PERMISSION_MODE=workspace-write`：工作区和显式授权的额外目录可写，其他路径只读，`/tmp` 为每次命令独立的临时目录。可通过 `DSH_PERMISSION_MODE` 修改应用启动默认值。宿主机内核必须支持并允许非特权用户命名空间。
 
-直接使用 `docker run` 时，同样传入 `--security-opt seccomp=unconfined --security-opt apparmor=unconfined`。已有部署更新 Compose 权限后，执行 `docker compose up -d --force-recreate dsh` 使设置生效。
+直接使用 `docker run` 时，同样传入 `--security-opt seccomp=unconfined --security-opt apparmor=unconfined --security-opt systempaths=unconfined`。Podman 对应的系统路径选项是 `--security-opt unmask=ALL`。已有部署更新 `compose.yaml` 权限后，执行 `docker compose up -d --force-recreate dsh` 使设置生效；`docker compose restart` 会沿用旧权限。此修复只修改容器运行配置，无需重新构建镜像。
 
 可在容器中以实际运行用户检查 bwrap：
 
@@ -148,6 +148,15 @@ docker compose restart dsh
 docker compose exec --user node dsh bwrap \
   --ro-bind / / --dev /dev --unshare-pid --proc /proc --die-with-parent -- true
 ```
+
+该检查成功时没有输出。如果报 `bwrap: Can't mount proc on /newroot/proc: Operation not permitted`，确认已更新 Compose 并重建容器，然后检查实际配置：
+
+```sh
+docker inspect "$(docker compose ps -q dsh)" \
+  --format 'security={{json .HostConfig.SecurityOpt}} masked={{json .HostConfig.MaskedPaths}} readonly={{json .HostConfig.ReadonlyPaths}}'
+```
+
+`security` 应包含上述三项，`masked` 和 `readonly` 应为空数组或 `null`。只有前两项时，命名空间可能创建成功，但 `/proc` 挂载仍被内核拒绝；DSH 会因此判断 bwrap 不可用。
 
 ## 局域网与反向代理
 

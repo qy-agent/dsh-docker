@@ -8,6 +8,12 @@ test_identifier="dsh-docker-smoke-$(date +%s)-$$"
 test_volume="$test_identifier-home"
 test_container="$test_identifier-web"
 temporary_directory="$(mktemp -d /tmp/dsh-docker-smoke.XXXXXX)"
+security_options=(--security-opt seccomp=unconfined --security-opt apparmor=unconfined)
+if [[ "${container_engine##*/}" == podman ]]; then
+    security_options+=(--security-opt unmask=ALL)
+else
+    security_options+=(--security-opt systempaths=unconfined)
+fi
 
 print_logs() {
     "$container_engine" logs "$test_container" 2>&1 \
@@ -26,7 +32,7 @@ trap cleanup EXIT
 start_web() {
     "$container_engine" run -d --name "$test_container" \
         --shm-size 1g \
-        --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+        "${security_options[@]}" \
         --volume "$test_volume:/home/node" --publish 127.0.0.1::3080 \
         --env DSH_PUBLIC_URL=http://localhost:3080/ \
         --env DSH_TRUSTED_HOSTS=127.0.0.1 \
