@@ -17,6 +17,7 @@ function fixture(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const modules = join(root, 'runtime', 'node_modules');
   write(root, 'runtime/package.json', '{}');
+  write(root, 'runtime/node_modules/node-pty/package.json', '{}');
   write(root, 'runtime/node_modules/node-pty/prebuilds/linux-x64/pty.node', 'host');
   write(root, 'runtime/node_modules/node-pty/prebuilds/linux-x64/spawn-helper', 'host');
   write(root, 'runtime/node_modules/node-pty/prebuilds/win32-x64/conpty.pdb', 'foreign');
