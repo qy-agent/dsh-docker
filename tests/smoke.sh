@@ -65,10 +65,14 @@ start_web
     gh --version
     chromium --version
     agent-browser --version
+    agent-browser skills get core > /dev/null
     bwrap --version
     python -c "import docx, openpyxl, pptx, pypdf"
     node -e '\''const fs=require("node:fs"); const p=JSON.parse(fs.readFileSync(process.env.DSH_HOME+"/profiles/web/package.json")); for(const name of ["dsh-mnemon","@tencent-connect/dsh-qqbot"]) { if(!p.dsh.profile.bundles.includes(name)) throw new Error(name+" is disabled"); if(!fs.existsSync(process.env.DSH_HOME+"/profiles/web/node_modules/"+name)) throw new Error(name+" is missing"); }'\''
 '
+printf 'Checking the native terminal as the node user...\n'
+"$container_engine" exec --interactive --user node "$test_container" \
+    node --input-type=module < "$repository_directory/tests/terminal_smoke.mjs"
 printf 'Checking DSH bubblewrap confinement as the node user...\n'
 "$container_engine" exec --interactive --user node "$test_container" \
     node --input-type=module < "$repository_directory/tests/sandbox_smoke.mjs"

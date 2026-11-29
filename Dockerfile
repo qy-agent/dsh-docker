@@ -26,8 +26,10 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY python/requirements.lock /tmp/dsh-python-requirements.txt
-RUN uv venv --python /usr/bin/python3 /opt/dsh-python \
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv venv --python /usr/bin/python3 /opt/dsh-python \
     && uv pip install --python /opt/dsh-python/bin/python --require-hashes \
+        --link-mode=copy \
         --requirements /tmp/dsh-python-requirements.txt \
     && rm /tmp/dsh-python-requirements.txt
 
@@ -45,8 +47,10 @@ RUN --mount=type=cache,target=/home/node/.local/share/pnpm/store \
     pnpm --dir /opt/dsh-seed/profiles/web install --prod --frozen-lockfile \
         --store-dir /home/node/.local/share/pnpm/store
 
-COPY scripts/prepare-profile.mjs /usr/local/lib/dsh-docker/prepare-profile.mjs
-RUN node /usr/local/lib/dsh-docker/prepare-profile.mjs \
+COPY scripts/prune-dependencies.mjs scripts/prepare-profile.mjs /usr/local/lib/dsh-docker/
+# Prune before COPY into runtime so removed files never enter its layers.
+RUN node /usr/local/lib/dsh-docker/prune-dependencies.mjs \
+    && node /usr/local/lib/dsh-docker/prepare-profile.mjs \
     && /opt/dsh/node_modules/.bin/dsh --version \
     && /opt/dsh/node_modules/.bin/mnemon --version \
     && /opt/dsh/node_modules/.bin/agent-browser --version \
