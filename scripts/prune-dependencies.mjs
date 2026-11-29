@@ -49,7 +49,7 @@ export function dedupeAgentBrowser(runtimeRequire, platform, arch) {
   if (!existsSync(browserBinary)) {
     throw new Error(
       `${browserBinary} is missing: the agent-browser postinstall did not run. `
-      + 'Check that core/pnpm-workspace.yaml still allows the agent-browser build script.',
+      + 'Check that core/pnpm-workspace.yaml still lists agent-browser under allowBuilds.',
     );
   }
   if (!existsSync(platformBinary)) {
