@@ -47,7 +47,7 @@ Node 依赖使用两个提交到仓库的 `pnpm-lock.yaml`；Python 依赖使用
 
 原生依赖所需的安装脚本在各自的 `pnpm-workspace.yaml` 中明确允许，编译工具只安装到构建阶段。最终镜像使用基础运行阶段和已构建的依赖。
 
-构建阶段删除预装 Node 包的调试 source map，`node-pty` 仅保留当前平台的预编译文件，agent-browser 的重复可执行文件通过相对符号链接复用；清理在依赖复制进最终镜像之前完成。Python 下载缓存保存在构建缓存挂载中，虚拟环境使用独立文件，不依赖该缓存。浏览器、Office 渲染、中文字体和运行所需的原生依赖继续保留；预装包的 source map 不随镜像交付。
+构建阶段删除预装 Node 包的调试 source map；`node-pty` 仅保留当前平台的预编译文件；LibreOffice Kit 的 frame-forwarding 模块只有 macOS 和 Windows 预编译文件，Linux 从不加载，一并删除；agent-browser 的平台包可执行文件通过相对符号链接指向 `agent-browser` 包内的副本，内置技能相对该位置查找。清理由 `scripts/prune-dependencies.mjs` 在依赖复制进最终镜像之前完成；缺少当前平台的预编译文件或两份二进制不一致时构建直接失败。Python 下载缓存保存在构建缓存挂载中，虚拟环境使用独立文件，不依赖该缓存。浏览器、Office 渲染、中文字体和运行所需的原生依赖继续保留；预装包的 source map 不随镜像交付。
 
 主程序安装必需的 peer 依赖；插件 profile 使用 DSH 的默认策略，复用宿主提供的框架依赖。
 
@@ -239,9 +239,9 @@ make build CONTAINER_ENGINE=podman
 make smoke CONTAINER_ENGINE=podman
 ```
 
-`make test` 覆盖具体 IP 绑定、公开 URL 与可信地址、认证响应的健康检查、首次初始化、并发初始化、符号链接和已有用户配置保留，以及 Compose 中 `.env` 代理覆盖宿主机变量和空值禁用代理。`make smoke` 创建临时数据卷，启动 Web、验证原生终端与 agent-browser 内置技能可用，以 `node` 用户验证 DSH 实际选择 bwrap，以及工作区和额外目录写入、范围外写入拒绝、只读模式、独立 `/tmp` 与 PID 命名空间；随后验证 Chromium 与 agent-browser 的页面打开、中文快照、点击和截图，验证临时登录与 QQ 绑定页接口、安装一个本地测试插件、保存真实 Mnemon 记忆和 QQ 状态，再重建容器验证插件加载与数据保留。浏览器测试使用内嵌页面；测试不调用模型 API，结束后清理自己的容器和卷。
+`make test` 覆盖具体 IP 绑定、公开 URL 与可信地址、认证响应的健康检查、首次初始化、并发初始化、符号链接和已有用户配置保留、依赖清理脚本（source map、预编译文件与 agent-browser 去重及其失败保护），以及 Compose 中 `.env` 代理覆盖宿主机变量和空值禁用代理。`make smoke` 创建临时数据卷，启动 Web、验证原生终端与 agent-browser 内置技能可用，以 `node` 用户验证 DSH 实际选择 bwrap，以及工作区和额外目录写入、范围外写入拒绝、只读模式、独立 `/tmp` 与 PID 命名空间；随后验证 Chromium 与 agent-browser 的页面打开、中文快照、点击和截图，验证临时登录与 QQ 绑定页接口、安装一个本地测试插件、保存真实 Mnemon 记忆和 QQ 状态，再重建容器验证插件加载与数据保留。浏览器测试使用内嵌页面；测试不调用模型 API，结束后清理自己的容器和卷。
 
-`.github/workflows/build.yml` 先运行单元测试、amd64 构建与持久化测试，以及 arm64 构建。全部通过后，默认分支的推送或手动运行会发布包含 `linux/amd64`、`linux/arm64` 的多架构镜像到 `ghcr.io/<账号或组织>/<仓库名>`，并更新 `latest` 和 `sha-<完整提交 SHA>` 标签。推送 `v*` 标签也会发布对应标签的镜像；语义版本标签另外生成版本号和主次版本标签，例如 `v1.2.3` 会生成 `v1.2.3`、`1.2.3`、`1.2`。Pull Request 和其他分支只构建验证。
+`.github/workflows/build.yml` 先运行单元测试、amd64 构建与持久化测试，以及 arm64 构建和针对裁剪结果的原生终端、agent-browser 技能检查。全部通过后，默认分支的推送或手动运行会发布包含 `linux/amd64`、`linux/arm64` 的多架构镜像到 `ghcr.io/<账号或组织>/<仓库名>`，并更新 `latest` 和 `sha-<完整提交 SHA>` 标签。推送 `v*` 标签也会发布对应标签的镜像；语义版本标签另外生成版本号和主次版本标签，例如 `v1.2.3` 会生成 `v1.2.3`、`1.2.3`、`1.2`。Pull Request 和其他分支只构建验证。
 
 发布使用 GitHub 自动提供的 `GITHUB_TOKEN`，不需要额外配置 Registry Secret。本仓库的 GHCR 镜像已公开，部署方式见“快速启动”。
 
