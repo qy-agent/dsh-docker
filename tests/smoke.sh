@@ -62,6 +62,7 @@ start_web
     test "$HOME" = /home/node
     dsh --version
     mnemon --version
+    gh --version
     chromium --version
     agent-browser --version
     bwrap --version

@@ -21,7 +21,7 @@ RUN npm install --global "pnpm@${PNPM_VERSION}" \
 FROM toolchain AS base
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        bash bubblewrap chromium curl ffmpeg fontconfig fonts-noto-cjk git gosu jq \
+        bash bubblewrap chromium curl ffmpeg fontconfig fonts-noto-cjk gh git gosu jq \
         openssh-client ripgrep tini tzdata unzip util-linux zip \
     && rm -rf /var/lib/apt/lists/*
 

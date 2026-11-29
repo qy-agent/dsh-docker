@@ -39,6 +39,7 @@ docker compose up -d
 | Mnemon CLI | `@mnemon-dev/mnemon@0.2.15` |
 | 浏览器自动化 | Debian Chromium、`agent-browser@0.45.0`，支持 amd64、arm64 |
 | Python | Debian Python 3.11、uv `0.9.11`、python-docx、openpyxl、python-pptx、pypdf |
+| GitHub CLI | Debian `gh`，支持 amd64、arm64 |
 | 日常工具 | Bash、Git、SSH、curl、rg、jq、zip/unzip、ffmpeg、中文字体 |
 | 运行辅助 | tini、gosu、bubblewrap（`bwrap`，供 DSH 沙箱使用）；保留 DSH 随包交付的原生依赖 |
 
@@ -64,6 +65,18 @@ docker compose exec --user node dsh agent-browser close
 不同任务可用 `--session 名称` 隔离浏览器会话。需要跨容器重建保留登录状态时，用 `--profile /home/node/.config/agent-browser/任务名称` 指定持久化浏览器目录；同一目录只供一个活动会话使用。截图、下载和导出的状态文件放到 `/home/node` 下，即可随现有数据目录持久化。代理可以通过 `agent-browser skills get core` 读取与安装版本对应的操作说明。
 
 Compose 为浏览器设置 `1gb` 的 `/dev/shm`。agent-browser 会自动适配 Docker/Podman 中的浏览器沙箱与共享内存限制。使用其他自动化库时，显式指定 `/usr/bin/chromium`；Playwright 的 `chromium.launch()` 需要传入 `executablePath`，容器环境通常还需要 `args: ['--no-sandbox']`。
+
+### GitHub CLI
+
+GitHub CLI 已加入 PATH，实际版本记录在 `/opt/dsh-image/versions.json`。以 `node` 用户登录后，可以使用 `gh` 管理 GitHub 仓库、Issue 和 Pull Request：
+
+```sh
+docker compose exec --user node dsh gh --version
+docker compose exec --user node dsh gh auth login --hostname github.com --git-protocol https --web
+docker compose exec --user node dsh gh auth status
+```
+
+登录配置保存在 `/home/node/.config/gh`，随现有 home 数据目录持久化。
 
 ## 持久化与目录
 
