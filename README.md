@@ -6,7 +6,7 @@
 
 需要 Docker Engine 和 Docker Compose v2.24 或更新版本。
 
-默认拉取公开镜像 `ghcr.io/qy-gopher/dsh-docker:latest`，支持 amd64、arm64，Docker 会自动选择当前机器的架构。将 [compose.yaml](compose.yaml) 和 [.env.example](.env.example) 放到部署目录，执行：
+默认拉取公开镜像 `ghcr.io/qy-agent/dsh-docker:latest`，支持 amd64、arm64，Docker 会自动选择当前机器的架构。将 [compose.yaml](compose.yaml) 和 [.env.example](.env.example) 放到部署目录，执行：
 
 ```sh
 cp .env.example .env

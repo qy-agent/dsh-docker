@@ -1,6 +1,6 @@
 services:
   dsh:
-    image: ${DSH_IMAGE:-ghcr.io/qy-gopher/dsh-docker:latest}
+    image: ${DSH_IMAGE:-ghcr.io/qy-agent/dsh-docker:latest}
     pull_policy: always
     restart: unless-stopped
     stop_grace_period: 45s
