@@ -241,7 +241,19 @@ make smoke CONTAINER_ENGINE=podman
 
 `make test` 覆盖具体 IP 绑定、公开 URL 与可信地址、认证响应的健康检查、首次初始化、并发初始化、符号链接和已有用户配置保留、依赖清理脚本（source map、预编译文件与 agent-browser 去重及其失败保护），以及 Compose 中 `.env` 代理覆盖宿主机变量和空值禁用代理。`make smoke` 创建临时数据卷，启动 Web、验证原生终端与 agent-browser 内置技能可用，以 `node` 用户验证 DSH 实际选择 bwrap，以及工作区和额外目录写入、范围外写入拒绝、只读模式、独立 `/tmp` 与 PID 命名空间；随后验证 Chromium 与 agent-browser 的页面打开、中文快照、点击和截图，验证临时登录与 QQ 绑定页接口、安装一个本地测试插件、保存真实 Mnemon 记忆和 QQ 状态，再重建容器验证插件加载与数据保留。浏览器测试使用内嵌页面；测试不调用模型 API，结束后清理自己的容器和卷。
 
-`.github/workflows/build.yml` 先运行单元测试、amd64 构建与持久化测试，以及 arm64 构建和针对裁剪结果的原生终端、agent-browser 技能检查。全部通过后，默认分支的推送或手动运行会发布包含 `linux/amd64`、`linux/arm64` 的多架构镜像到 `ghcr.io/<账号或组织>/<仓库名>`，并更新 `latest` 和 `sha-<完整提交 SHA>` 标签。推送 `v*` 标签也会发布对应标签的镜像；语义版本标签另外生成版本号和主次版本标签，例如 `v1.2.3` 会生成 `v1.2.3`、`1.2.3`、`1.2`。Pull Request 和其他分支只构建验证。
+跨版本升级使用两个不同的镜像，在同一个临时 home 上验证：
+
+```sh
+make upgrade-test IMAGE=dsh-docker:local UPGRADE_FROM=ghcr.io/qy-agent/dsh-docker:latest
+```
+
+也支持 `CONTAINER_ENGINE=podman`。需要固定旧版本时，将 `UPGRADE_FROM` 改为旧版本的 `sha-<完整提交 SHA>` 标签或 digest。缺少的镜像会先拉取；两个引用解析为同一镜像时，测试直接报错。测试先在旧镜像中安装本地插件、写入插件配置并保存记忆、QQ 状态与工作区，再使用新镜像启动。它比较 profile 清单、lockfile、配置和插件文件的哈希，验证自定义插件及其配置实际加载，并在升级后的容器中验证 Web、QQ 绑定接口、原生终端、bwrap 和浏览器。整个过程只使用自己的临时容器和卷。
+
+`.github/workflows/build.yml` 先运行单元测试，再运行 amd64 构建、持久化与跨版本升级测试，以及 arm64 构建。升级基线默认为当前仓库已发布的 `latest`，在新镜像构建前拉取并固定到 digest；可以通过仓库 Actions 变量 `DSH_UPGRADE_FROM` 或手动运行的 `upgrade_from` 输入指定其他旧镜像，输入优先于变量。首次发布或 fork 仓库时，需指定已有的兼容镜像作为基线；基线拉取或升级失败会阻止发布。
+
+默认分支和 `v*` 标签的发布构建把每个架构的产物按 digest 写入 GHCR，amd64 测试直接运行该 digest。全部验证通过后，发布任务仅合并这两个构建产物的 manifest，更新多架构镜像标签，不再重新构建。镜像标签和版本信息在构建前生成，随被测试的镜像一起发布；同一分支的新工作流会取消尚未完成的旧工作流。
+
+多架构镜像发布到 `ghcr.io/<账号或组织>/<仓库名>`，包含 `linux/amd64`、`linux/arm64`，默认分支更新 `latest` 和 `sha-<完整提交 SHA>` 标签。推送 `v*` 标签也会发布对应标签的镜像；语义版本标签另外生成版本号和主次版本标签，例如 `v1.2.3` 会生成 `v1.2.3`、`1.2.3`、`1.2`。Pull Request 和其他分支只构建验证，不写入 GHCR。
 
 发布使用 GitHub 自动提供的 `GITHUB_TOKEN`，不需要额外配置 Registry Secret。本仓库的 GHCR 镜像已公开，部署方式见“快速启动”。
 

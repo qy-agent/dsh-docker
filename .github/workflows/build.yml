@@ -4,13 +4,31 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      upgrade_from:
+        description: 'Previous image for the upgrade test (defaults to the published latest)'
+        required: false
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  verify:
+  prepare:
     runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.image.outputs.name }}
+      publish: ${{ steps.image.outputs.publish }}
+      tags: ${{ steps.metadata.outputs.tags }}
+      labels: ${{ steps.metadata.outputs.labels }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,73 +36,16 @@ jobs:
           node-version: '24.22.3'
       - run: make test
       - run: docker compose --env-file .env.example config --quiet
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          load: true
-          tags: dsh-docker:ci
-          cache-from: type=gha,scope=amd64
-          cache-to: type=gha,mode=max,scope=amd64
-      - name: Verify startup and persistence
-        id: smoke
-        run: make smoke CONTAINER_ENGINE=docker IMAGE=dsh-docker:ci 2>&1 | tee "$RUNNER_TEMP/dsh-smoke.log"
-      - name: Report smoke failure
-        if: failure() && steps.smoke.outcome == 'failure'
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          import re
-
-          log = (Path(os.environ['RUNNER_TEMP']) / 'dsh-smoke.log').read_text()
-          log = re.sub(r'\x1b\[[0-9;]*m', '', log)
-          log = re.sub(r'([?&#](?:token|auth|key)=)[^\s&#]+', r'\1<redacted>', log, flags=re.I)
-          message = '\n'.join(log.splitlines()[-100:])[-16000:]
-          message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-          print(f'::error title=Container smoke test::{message}')
-          PY
-
-  arm64:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/arm64
-          push: false
-          cache-from: type=gha,scope=arm64
-          cache-to: type=gha,mode=max,scope=arm64
-
-  publish:
-    needs: [verify, arm64]
-    if: >-
-      github.event_name != 'pull_request' &&
-      (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) ||
-       startsWith(github.ref, 'refs/tags/v'))
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set image name
+      - name: Set image name and publication policy
         id: image
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          PUBLISH: >-
+            ${{ github.event_name != 'pull_request' &&
+                (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) ||
+                 startsWith(github.ref, 'refs/tags/v')) }}
+        run: |
+          echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
       - uses: docker/metadata-action@v5
         id: metadata
         with:
@@ -96,13 +57,143 @@ jobs:
             type=ref,event=tag
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+
+  verify:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: needs.prepare.outputs.publish == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pin the previous image before building
+        id: baseline
+        env:
+          UPGRADE_FROM: ${{ inputs.upgrade_from || vars.DSH_UPGRADE_FROM || format('{0}:latest', needs.prepare.outputs.image) }}
+        run: |
+          docker pull --platform linux/amd64 "$UPGRADE_FROM"
+          image="$(docker image inspect "$UPGRADE_FROM" --format '{{index .RepoDigests 0}}')"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
+        id: build
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.metadata.outputs.tags }}
-          labels: ${{ steps.metadata.outputs.labels }}
-          cache-from: |
-            type=gha,scope=amd64
-            type=gha,scope=arm64
+          platforms: linux/amd64
+          load: ${{ needs.prepare.outputs.publish != 'true' }}
+          tags: ${{ needs.prepare.outputs.publish == 'true' && needs.prepare.outputs.image || 'dsh-docker:ci' }}
+          labels: ${{ needs.prepare.outputs.labels }}
+          # Publication builds are stored by digest without changing any release tag.
+          outputs: ${{ needs.prepare.outputs.publish == 'true' && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', needs.prepare.outputs.image) || '' }}
+          cache-from: type=gha,scope=amd64
+          cache-to: type=gha,mode=max,scope=amd64
+      - name: Select the exact image to test
+        id: candidate
+        env:
+          PUBLISH: ${{ needs.prepare.outputs.publish }}
+          IMAGE_NAME: ${{ needs.prepare.outputs.image }}
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          image=dsh-docker:ci
+          if [[ "$PUBLISH" == true ]]; then
+            image="$IMAGE_NAME@$IMAGE_DIGEST"
+            docker pull --platform linux/amd64 "$image"
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Verify startup and persistence
+        id: smoke
+        env:
+          TEST_IMAGE: ${{ steps.candidate.outputs.image }}
+        run: make smoke CONTAINER_ENGINE=docker IMAGE="$TEST_IMAGE" 2>&1 | tee "$RUNNER_TEMP/dsh-smoke.log"
+      - name: Verify upgrade from the previous image
+        id: upgrade
+        env:
+          TEST_IMAGE: ${{ steps.candidate.outputs.image }}
+          BASELINE_IMAGE: ${{ steps.baseline.outputs.image }}
+        run: make upgrade-test CONTAINER_ENGINE=docker IMAGE="$TEST_IMAGE" UPGRADE_FROM="$BASELINE_IMAGE" 2>&1 | tee "$RUNNER_TEMP/dsh-upgrade.log"
+      - name: Report container test failure
+        if: failure() && (steps.smoke.outcome == 'failure' || steps.upgrade.outcome == 'failure')
+        env:
+          SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
+          UPGRADE_OUTCOME: ${{ steps.upgrade.outcome }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+
+          for name, outcome in (('dsh-smoke.log', os.environ['SMOKE_OUTCOME']),
+                                ('dsh-upgrade.log', os.environ['UPGRADE_OUTCOME'])):
+              if outcome != 'failure':
+                  continue
+              path = Path(os.environ['RUNNER_TEMP']) / name
+              if not path.exists():
+                  continue
+              log = re.sub(r'\x1b\[[0-9;]*m', '', path.read_text())
+              log = re.sub(r'([?&#](?:token|auth|key)=)[^\s&#]+', r'\1<redacted>', log, flags=re.I)
+              message = '\n'.join(log.splitlines()[-100:])[-16000:]
+              message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error title=Container test {name}::{message}')
+          PY
+
+  arm64:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: needs.prepare.outputs.publish == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        id: build
+        with:
+          context: .
+          platforms: linux/arm64
+          tags: ${{ needs.prepare.outputs.publish == 'true' && needs.prepare.outputs.image || 'dsh-docker:ci-arm64' }}
+          labels: ${{ needs.prepare.outputs.labels }}
+          outputs: ${{ needs.prepare.outputs.publish == 'true' && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', needs.prepare.outputs.image) || '' }}
+          cache-from: type=gha,scope=arm64
+          cache-to: type=gha,mode=max,scope=arm64
+
+  publish:
+    needs: [prepare, verify, arm64]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the verified build digests
+        env:
+          DSH_PUBLISH_IMAGE: ${{ needs.prepare.outputs.image }}
+          DSH_PUBLISH_TAGS: ${{ needs.prepare.outputs.tags }}
+          DSH_AMD64_DIGEST: ${{ needs.verify.outputs.digest }}
+          DSH_ARM64_DIGEST: ${{ needs.arm64.outputs.digest }}
+        run: bash scripts/publish-manifest.sh
