@@ -9,6 +9,7 @@ test_identifier="dsh-docker-smoke-$(date +%s)-$$"
 test_volume="$test_identifier-home"
 test_container="$test_identifier-web"
 temporary_directory="$(mktemp -d /tmp/dsh-docker-smoke.XXXXXX)"
+test_offline_volume=''
 security_options=(--security-opt seccomp=unconfined --security-opt apparmor=unconfined)
 if [[ "${container_engine##*/}" == podman ]]; then
     security_options+=(--security-opt unmask=ALL)
@@ -27,6 +28,9 @@ cleanup() {
     if [[ $result != 0 ]]; then print_logs; fi
     "$container_engine" rm -f "$test_container" >/dev/null 2>&1 || true
     "$container_engine" volume rm "$test_volume" >/dev/null 2>&1 || true
+    if [[ -n "$test_offline_volume" ]]; then
+        "$container_engine" volume rm "$test_offline_volume" >/dev/null 2>&1 || true
+    fi
     rm -rf -- "$temporary_directory"
     return "$result"
 }
@@ -40,10 +44,10 @@ start_web() {
         --volume "$test_volume:/home/node" --publish 127.0.0.1::3080 \
         --env DSH_PUBLIC_URL=http://localhost:3080/ \
         --env DSH_TRUSTED_HOSTS=127.0.0.1 \
-        --env HTTP_PROXY= --env HTTPS_PROXY= --env ALL_PROXY= \
-        --env http_proxy= --env https_proxy= --env all_proxy= \
+        --env "HTTP_PROXY=${DSH_TEST_HTTP_PROXY:-}" --env "HTTPS_PROXY=${DSH_TEST_HTTPS_PROXY:-}" --env ALL_PROXY= \
+        --env "http_proxy=${DSH_TEST_HTTP_PROXY:-}" --env "https_proxy=${DSH_TEST_HTTPS_PROXY:-}" --env all_proxy= \
         "$image" >/dev/null
-    for attempt in {1..60}; do
+    for attempt in {1..360}; do
         if [[ "$("$container_engine" inspect --format '{{.State.Running}}' "$test_container")" != true ]]; then
             printf 'The Web container exited during startup.\n' >&2
             return 1
@@ -54,7 +58,7 @@ start_web() {
         fi
         sleep 1
     done
-    printf 'The Web UI did not become ready within 60 seconds.\n' >&2
+    printf 'The Web UI did not become ready within 360 seconds, including plugin updates.\n' >&2
     return 1
 }
 
@@ -93,11 +97,61 @@ check_web() {
 snapshot_profile() {
     "$container_engine" exec --user node "$test_container" bash -euc '
         cd "$DSH_HOME/profiles/web"
-        sha256sum package.json pnpm-lock.yaml cordis.patch.yml \
-            node_modules/dsh-mnemon/package.json \
-            node_modules/@tencent-connect/dsh-qqbot/package.json \
+        node -e '\''const fs=require("node:fs"); const p=JSON.parse(fs.readFileSync("package.json")); const seed=JSON.parse(fs.readFileSync("/opt/dsh-seed/profiles/web/package.json")); for(const name of Object.keys(seed.dependencies)) { delete p.dependencies?.[name]; delete p.optionalDependencies?.[name]; delete p.devDependencies?.[name]; } console.log(JSON.stringify(p));'\''
+        sha256sum cordis.patch.yml node_modules/dsh-docker-smoke-plugin/package.json \
             node_modules/dsh-docker-smoke-plugin/index.mjs
     '
+}
+
+check_image_plugins() {
+    "$container_engine" exec --user node "$test_container" node -e '
+        const fs = require("node:fs");
+        const { createRequire } = require("node:module");
+        const profile = process.env.DSH_HOME + "/profiles/web";
+        const manifest = JSON.parse(fs.readFileSync(profile + "/package.json"));
+        const seed = JSON.parse(fs.readFileSync("/opt/dsh-seed/profiles/web/package.json"));
+        const yaml = createRequire("/opt/dsh/package.json")("js-yaml");
+        const lock = yaml.load(fs.readFileSync(profile + "/pnpm-lock.yaml", "utf8"));
+        for (const [name, version] of Object.entries(seed.dependencies)) {
+            if (!(name in manifest.dependencies)) continue;
+            if (manifest.dependencies[name] !== version) throw new Error(name + " did not follow the image version");
+            const installed = JSON.parse(fs.readFileSync(profile + "/node_modules/" + name + "/package.json"));
+            if (installed.version !== version) throw new Error(name + " installed the wrong version");
+            if (lock.importers["."].dependencies[name].specifier !== version) throw new Error(name + " has a stale lockfile");
+        }
+        if (!fs.existsSync(profile + "/.dsh-docker-plugins.json")) throw new Error("Plugin synchronization was not recorded");
+        console.log("Built-in plugin manifests, installed versions and lockfile match the image.");
+    '
+}
+
+check_offline_upgrade() {
+    test_offline_volume="$test_identifier-offline-home"
+    "$container_engine" volume create "$test_offline_volume" >/dev/null
+    printf 'Checking a built-in-only upgrade without network access...\n'
+    "$container_engine" run --rm --network none --volume "$test_offline_volume:/home/node" \
+        "$initial_image" true
+    "$container_engine" run --rm --network none --volume "$test_offline_volume:/home/node" \
+        "$initial_image" sha256sum /home/node/.dsh/profiles/web/cordis.patch.yml \
+        > "$temporary_directory/offline-before.sha256"
+    "$container_engine" run --rm --network none --volume "$test_offline_volume:/home/node" \
+        "$test_image" true
+    "$container_engine" run --rm --network none --volume "$test_offline_volume:/home/node" \
+        "$test_image" sha256sum /home/node/.dsh/profiles/web/cordis.patch.yml \
+        > "$temporary_directory/offline-after.sha256"
+    cmp "$temporary_directory/offline-before.sha256" "$temporary_directory/offline-after.sha256"
+    "$container_engine" run --rm --network none --volume "$test_offline_volume:/home/node" "$test_image" node -e '
+        const fs = require("node:fs");
+        const profile = process.env.DSH_HOME + "/profiles/web";
+        const manifest = JSON.parse(fs.readFileSync(profile + "/package.json"));
+        const seed = JSON.parse(fs.readFileSync("/opt/dsh-seed/profiles/web/package.json"));
+        for (const [name, version] of Object.entries(seed.dependencies)) {
+            const installed = JSON.parse(fs.readFileSync(profile + "/node_modules/" + name + "/package.json"));
+            if (manifest.dependencies[name] !== version || installed.version !== version) throw new Error(name + " was not updated offline");
+        }
+        console.log("Offline upgrade preserved configuration and installed the image plugin versions.");
+    '
+    "$container_engine" volume rm "$test_offline_volume" >/dev/null
+    test_offline_volume=''
 }
 
 if [[ -n "${DSH_TEST_UPGRADE_FROM:-}" ]]; then
@@ -113,6 +167,7 @@ if [[ -n "${DSH_TEST_UPGRADE_FROM:-}" ]]; then
         exit 1
     fi
     printf 'Checking upgrade from %s to %s...\n' "$initial_image" "$test_image"
+    check_offline_upgrade
 fi
 
 "$container_engine" volume create "$test_volume" >/dev/null
@@ -142,6 +197,18 @@ PY
     printf "persistent workspace\n" > "$HOME/workspaces/default/docker-smoke-file"
     mnemon --store docker-smoke remember "DSH_DOCKER_PERSISTENT_MEMORY" --no-diff
 '
+printf 'Preparing an older built-in declaration and a user plugin in devDependencies...\n'
+"$container_engine" exec --user node "$test_container" node -e '
+    const fs = require("node:fs");
+    const profile = process.env.DSH_HOME + "/profiles/web";
+    const manifest = JSON.parse(fs.readFileSync(profile + "/package.json"));
+    manifest.dependencies["dsh-mnemon"] = "0.0.0-docker-smoke";
+    manifest.devDependencies = { ...manifest.devDependencies,
+        "dsh-docker-smoke-plugin": manifest.dependencies["dsh-docker-smoke-plugin"] };
+    delete manifest.dependencies["dsh-docker-smoke-plugin"];
+    fs.writeFileSync(profile + "/package.json", JSON.stringify(manifest, null, 2) + "\n");
+    fs.rmSync(profile + "/.dsh-docker-plugins.json", { force: true });
+'
 snapshot_profile > "$temporary_directory/profile-before.sha256"
 
 printf 'Recreating the container with the same home using %s...\n' "$test_image"
@@ -150,7 +217,7 @@ printf 'Recreating the container with the same home using %s...\n' "$test_image"
 start_web "$test_image"
 snapshot_profile > "$temporary_directory/profile-after.sha256"
 if ! cmp -s "$temporary_directory/profile-before.sha256" "$temporary_directory/profile-after.sha256"; then
-    printf 'The target image changed the persisted plugin versions or configuration.\n' >&2
+    printf 'The target image changed user plugin versions, enablement or configuration.\n' >&2
     diff -u "$temporary_directory/profile-before.sha256" "$temporary_directory/profile-after.sha256" >&2 || true
     exit 1
 fi
@@ -166,12 +233,14 @@ fi
 "$container_engine" logs "$test_container" > "$temporary_directory/recreated.log" 2>&1
 grep -Fq DSH_DOCKER_SMOKE_PLUGIN_LOADED "$temporary_directory/recreated.log"
 grep -Fq 'DSH_DOCKER_SMOKE_PLUGIN_CONFIG DSH_DOCKER_PERSISTENT_CONFIGURATION' "$temporary_directory/recreated.log"
+grep -Fq 'image-managed plugins updated' "$temporary_directory/recreated.log"
+check_image_plugins
 check_web
 if [[ -n "${DSH_TEST_UPGRADE_FROM:-}" ]]; then
     check_runtime
-    printf 'Upgrade test passed: the target image loads the preserved plugins and configuration; Web, memory, QQ Bot state, and workspace remain usable.\n'
+    printf 'Upgrade test passed: built-in plugins follow the image, user plugins and configuration are preserved; Web, memory, QQ Bot state, and workspace remain usable.\n'
 else
     "$container_engine" exec --user node "$test_container" \
         test -s /home/node/workspaces/default/docker-browser-smoke.png
-    printf 'Smoke test passed: DSH bubblewrap and browser automation work; Web, plugins, configuration, memory, QQ Bot state, and workspace survive container recreation.\n'
+    printf 'Smoke test passed: built-in plugin synchronization, DSH bubblewrap and browser automation work; user plugins, configuration, memory, QQ Bot state, and workspace survive container recreation.\n'
 fi

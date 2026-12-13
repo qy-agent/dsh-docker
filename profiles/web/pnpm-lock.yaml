@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@tencent-connect/dsh-qqbot':
-        specifier: 0.5.5
-        version: 0.5.5(@deepseek-ai/schemastery@3.19.0)
+        specifier: 0.5.6
+        version: 0.5.6(@deepseek-ai/schemastery@3.19.0)
       dsh-mnemon:
-        specifier: 0.5.55
-        version: 0.5.55
+        specifier: 0.5.67
+        version: 0.5.67
 
 packages:
 
@@ -26,15 +26,15 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@tencent-connect/dsh-qqbot@0.5.5':
-    resolution: {integrity: sha512-E15Du9xWfWk7CffRba8/ADHV9l6t9kDQ+U3ImLmB5Ffpnbwsm5ovYtHlhiENlILaqx0r+46cSxBiqhmu9Lz+IA==}
+  '@tencent-connect/dsh-qqbot@0.5.6':
+    resolution: {integrity: sha512-fIPFKr79rZTAa0jum2uGAHZxP/k7FFLrWMYXmHwd8lB0I7tPa5f8DNuO5BZsTyz6/JMJ/JGL6AGkAcynvX78Fw==}
     engines: {node: '>=20.3.0'}
     peerDependencies:
       '@deepseek-ai/cordis': '>=4.0.1'
-      '@deepseek-ai/dsh-agent': '>=0.1.0-rc.6'
-      '@deepseek-ai/dsh-llm': '>=0.1.0-rc.6'
-      '@deepseek-ai/dsh-session': '>=0.1.0-rc.6'
-      '@deepseek-ai/dsh-user-approval': '>=0.1.0-rc.6'
+      '@deepseek-ai/dsh-agent': '>=0.2.0-rc.2'
+      '@deepseek-ai/dsh-llm': '>=0.2.0-rc.2'
+      '@deepseek-ai/dsh-session': '>=0.2.0-rc.2'
+      '@deepseek-ai/dsh-user-approval': '>=0.2.0-rc.2'
       '@deepseek-ai/schemastery': '>=3.18.1'
     peerDependenciesMeta:
       '@deepseek-ai/dsh-user-approval':
@@ -44,8 +44,8 @@ packages:
     resolution: {integrity: sha512-FAOUCvgxP4M9UiYbHrtVgJ7BavSlh1CHJPjeEQuTAkP9MZ91lX4yATqv6I/lB9yp15nVq+G2DaGSSJwQTSoSsA==}
     engines: {node: '>=18.0.0'}
 
-  '@tencent-connect/qqbot-nodejs@1.0.6':
-    resolution: {integrity: sha512-tXrNvkMxvQV6dpbwd2wPH6w3J2B9dnqCGsjAEALldY5x4aS7ole74IDnNoJf7CGOqiXx4R60NwSbjFzeFmK7Ow==}
+  '@tencent-connect/qqbot-nodejs@1.1.0':
+    resolution: {integrity: sha512-XihJLLvW/AR90lhaejX4jRwz8HHXbR5ZDPeNKg1NO0p7+3TP2TuDkrgc+KxoGY6VUmSGN+2oyaFYCR9j/FYTPA==}
     engines: {node: '>=20'}
     peerDependencies:
       mpg123-decoder: ^1.0.3
@@ -88,160 +88,162 @@ packages:
   dijkstrajs@1.0.3:
     resolution: {integrity: sha512-qiSlmBq9+BCdCA/L46dw8Uy93mloxsPSbwnm5yrKn2vMPiy8KyAskTF6zuV/j5BMsmOGZDPs7KjU+mjb670kfA==}
 
-  dsh-mnemon-provider-byterover@0.5.9:
-    resolution: {integrity: sha512-FxtciN8BuwDGkIxSjP9xCVDewg2p8+eb3aJpzvvNVX66yp9E8osZGxsaNo1C2NCPkulS+OOinkenxFYE+1MB3Q==}
+  dsh-mnemon-provider-byterover@0.5.12:
+    resolution: {integrity: sha512-8u/bJDxgFN00yndFdT0dFZn9frnyK85wxqD3oh8GqtQwmBKNwD5G9Xlfh8xWSrKicZwiQ/bpaxoEyVd8jOu2Rw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-hindsight@0.5.8:
-    resolution: {integrity: sha512-b1iLeRI/uw0IAwsWEp2vvtto9YkjHz3Rd8XpyVBbUrNWjqTQFk+pphRlCxymdtY2Kw+/9oi8ZCL9C6CwXXvT5A==}
+  dsh-mnemon-provider-hindsight@0.5.11:
+    resolution: {integrity: sha512-NzCtMf74iImjzU4p3euXa0Y/08SqtXVhtuDg/ltzrdb6PVCuCKQ/I/R5qRF9WnUBpOy1pgNEpETIh/xXJkF21g==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-holographic@0.5.9:
-    resolution: {integrity: sha512-6FkyxQ1/lBfbsA17k9/SUBDB5A83ly4r39TicWWhkH20Hl80UqVdTy259VpP/4XXOcpRFpmwIDl0kphrF/pTQA==}
+  dsh-mnemon-provider-holographic@0.5.12:
+    resolution: {integrity: sha512-nrZmvOVg2/xCMuarZCdR9DL00r3mysioOGdZh6XiqR/CuzuYhVNd/DN/xQLmSe+3c3uA3QiSG2Uc7UMngY0IZA==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-honcho@0.5.6:
-    resolution: {integrity: sha512-lp6EjTCIrlOu2Ch5SRMat2rtJOqyo12LR/bt6VixnIU9op6mf96e4LJJb9Zi1Uf4iOsswXDRufUG/yPDF2QnFg==}
+  dsh-mnemon-provider-honcho@0.5.8:
+    resolution: {integrity: sha512-r/0lkPkBdoeNQhY8HBqZFDksmVwAvsPNl7AzEbZvWEg5/bTCdC1KehaPzaYOUGpPTx+axowLS2scUpUVEjXXAg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-mem0@0.5.6:
-    resolution: {integrity: sha512-SLDWqo2S2sYMxqBXcA8K8AGlczj4qWiSDJUIS7OrdFBWosLgE9vOvA0Xe7X9+lmleSZlQnz9LvRPzGfIEkuOMg==}
+  dsh-mnemon-provider-mem0@0.5.8:
+    resolution: {integrity: sha512-IusT76FWpzvQUhThJASDBABquz/a2hHpI46uRDHyCRH4CL8RLTtAAo/FxvGXurLyYaIZ8EOjfkN9L61s35oTBA==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-mnemon-native@0.5.12:
-    resolution: {integrity: sha512-PRD8ITGvtzFIZipaQFo9h5htrn3jQ580QKTVukp1hD57e5ivhBPMpZHau6usExFZRiPPcB3LvWMBI1UToCaBEg==}
+  dsh-mnemon-provider-mnemon-native@0.5.13:
+    resolution: {integrity: sha512-0VZgq4DHR5uM0u3dokGQnF0K7MkIvd8XJMYqK+Klco8gEN4+EbVL3gCVm3X7BDSTRNQijZ47a+pKn06LrD0lqg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-openviking@0.5.12:
-    resolution: {integrity: sha512-wZYnLVQ3IpmVDUjjZFX4/E5e9VYU7Mx/ACGyv+7fP0TRKqMKKbz8ZB6OaOuVi/icgLUYCHDF2RjMK8kFy7E1zg==}
+  dsh-mnemon-provider-openviking@0.5.14:
+    resolution: {integrity: sha512-pv07cWWOrOHZBc7/GIY9+2ZvuKYhdHMjv4rDaCLkDTteRT52QVlL2OkbzapnQfJG7e5JAsS41aJdAQS86PGECQ==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-retaindb@0.5.8:
-    resolution: {integrity: sha512-NHGIDDvYF1nkdcJSP7NT+ZZdswRZacIPb+jKXLGeBFNp/khxdgqy5b8zD2pAkEgYzzvykU25+Ca0IbqPi2y5nA==}
+  dsh-mnemon-provider-retaindb@0.5.10:
+    resolution: {integrity: sha512-rv8/zUJ5AyxW3/K1TqUM1YFCKoIF7yBitVc9M+n0rkvQm61TSo/mYsavElGSfAUvmRuYV1sO/J+8cDlbuekPOg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-supermemory@0.5.7:
-    resolution: {integrity: sha512-aNuN4A3zzFsy2dHmGI48yENNZDwKLQteauHOcL/ufwePDgufFAeP1/gWZzg8T+ZI3lXsnTZPsPk3AtEu0fobJg==}
+  dsh-mnemon-provider-supermemory@0.5.9:
+    resolution: {integrity: sha512-EP8xzC6XmAvAgYVTTej+WYPSZmou+Wa5Fqyr5WGa/8aVXOokELHU405q6HtRnlpfRxJZeA3WIwtO7rG/vzIaiw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-source-documents@0.6.7:
-    resolution: {integrity: sha512-552br497+sJ4N3cb+KwJysWhI12aPj8rnf8CwkOjUawvmcF2nDcqtcxxpvzMNacjHoxRnWljUVzLyL9brL6XVA==}
+  dsh-mnemon-source-documents@0.6.12:
+    resolution: {integrity: sha512-6O3BdmqE1avI+11cAKpdAgmyVEkAkxqQdKQAmrjzfKRNRGkMnbh4FERr7KKNIDhq0J06Z6H0YrcxiCDlaZszWQ==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.40
-      react: ^18.2.0
+      react: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       react:
         optional: true
 
-  dsh-mnemon-source-memory-spaces@0.5.35:
-    resolution: {integrity: sha512-cDyYrWiq4fSPfIdIK5VYBB9wP6NNqqmK3vRZgYePc9CMGoUw2YlEli//+yRmV+H0ET6tJMJr0kMzc8RpmpE09g==}
+  dsh-mnemon-source-memory-spaces@0.5.41:
+    resolution: {integrity: sha512-3r+bVdSNFdCbtdvX1g41mzELwKA1YUDCPFjs4MCkj7gKKmtmayDQGRFPuIONFbqTHuEh7gskEycgw1iwYbBpZg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.19
-      react: ^18.2.0
+      react: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       react:
         optional: true
 
-  dsh-mnemon-source-runtime@0.5.26:
-    resolution: {integrity: sha512-C/Q3v9rHVGGzDe5lmHJtvVDLdk84VrpLUt8HfaTz/oIQbeDpXm5Th0qR7lekFjIarn5E59kvs6KK4DPXTDE+jw==}
+  dsh-mnemon-source-runtime@0.5.30:
+    resolution: {integrity: sha512-uwF2W0AibMuuR/BZ0aHtniq5qXk7m5tFRKrGledDwv24NJQI1JPeu6FdDdvuOxSVT9LuubEnUvyjLi+TgHTnsw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.43
-      react: ^18.2.0
+      react: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       react:
         optional: true
 
-  dsh-mnemon-source-skills@0.5.19:
-    resolution: {integrity: sha512-vygA5KHi/9Tz0IsBPAPX3l2oppHaspgvokWNSvu1A9AymeBDASgZlbaXRIuMhsD1N48nkcGYDQH5S5sTO7ghLg==}
+  dsh-mnemon-source-skills@0.6.1:
+    resolution: {integrity: sha512-K2Y9TucA6go/SgzqG/RipFPc2VDwuxKI0JFm4UR16yC8YTPnHwnBltJtBt3yqEjs6ac8JM3OPSj+/1CNUiif6w==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.37
-      react: ^18.2.0
+      react: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       react:
         optional: true
 
-  dsh-mnemon-strategy-auto-capture@0.5.7:
-    resolution: {integrity: sha512-doF1zA3evJsQPMVjiWzox0Horte3UQmAjYqTHt4OgOhgWYJLIuDQ6trE0qlvSKFuBjsukItitpYLNUbjw7Mayg==}
+  dsh-mnemon-strategy-auto-capture@0.5.10:
+    resolution: {integrity: sha512-GjefXYA/3xqAzX6WQLec7pXs3/3NwyfPteo5qlRqfWkVNZDtfP43WKVjwprzScSTNh6zrGTiFpp2wyzfrBj32g==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.17
 
-  dsh-mnemon-strategy-default-three-tier@0.5.17:
-    resolution: {integrity: sha512-RIKp9YWv4LvsTsrP/FzYYdsZOELc5CnISWDZaV+5Trk0Umxslu9/AmuGv6ZBDm5zzLgTnl+sGJGkFdg4z5TROw==}
+  dsh-mnemon-strategy-default-three-tier@0.5.19:
+    resolution: {integrity: sha512-t0HV37LefOAV1mKaXnDqoUNT+9/o4TsuEZM+F2DDQT1pLFxVNiQmkK9lq9gueLVWlruRHiTxPuE2Qf2tXHcqlA==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.43
 
-  dsh-mnemon-strategy-general@0.5.5:
-    resolution: {integrity: sha512-4XZDqujbH9TlWGWhDP5ul70T3kTxxC2CXtDmUrJzMI8vze7ASiTWazGvF01hPAptMzE+BfGvArXmalzEuBD/qw==}
+  dsh-mnemon-strategy-general@0.5.8:
+    resolution: {integrity: sha512-Dzoxy3pjQzF1Lf/b5V4x/WBY7GI5FdKHj+pd7PJ47kIEuYBkXl5uJAJlp/4Yx9keNzsiyNpOzysgYyDNyerzaA==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.43
 
-  dsh-mnemon-strategy-light-context@0.5.8:
-    resolution: {integrity: sha512-ZHE0oZg5YGhZR2jDBU8qwy1lZx/c5iP6RUEnJDghhOCOrXB23FZwOICCTSnPIhiHtMB2k9TowLSCEcZtZAfqFw==}
+  dsh-mnemon-strategy-light-context@0.5.10:
+    resolution: {integrity: sha512-lYxOwnaVfrJcBZNfA+rh4j79sfIMKUENnuoLGxOK85ugTCAbPnGBNZu8H0FIhW6zbDqtFICSTcnQL+5ISH1T2g==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.17
 
-  dsh-mnemon-strategy-scoped@0.5.7:
-    resolution: {integrity: sha512-08jct/IpgbPQmzziLo2+o1JVLwcY+zZKbkuvOE+ll0h5X+mejR4RC5lAlUzEOmZRrtgwxt8nEwrKMmtG8zV4lQ==}
+  dsh-mnemon-strategy-scoped@0.5.10:
+    resolution: {integrity: sha512-LFArIfQr7nznxoLTIqoHawp0RQwNBK7i5QM0jmyv3Z80VEmoFJhMQiJr560b3DrItNS8nWZIJXj186joUPlbUw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.17
 
-  dsh-mnemon@0.5.55:
-    resolution: {integrity: sha512-MX9p3ioN6I7T9Ex9g9eN/jndTWC1Q/EyCqSJ6NGC76T6aRsvfLmEV35fEx7fIDI9tz4yJyJoTmCf53GjPqhDdQ==}
-    engines: {dsh: '>=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.3.0-0', node: '>=20'}
+  dsh-mnemon@0.5.67:
+    resolution: {integrity: sha512-G0Uwn60LJamqpxa25+goJk8uuB2iJeHoeUNnLjQBAzFEyiZATmOgbIrPH0u7hbOLpjSVHgDW12v3PLcOvkP7EQ==}
+    engines: {dsh: '>=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0', node: '>=20'}
     hasBin: true
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.4
+      '@deepseek-ai/cordis': ^4.0.4 || >=4.2.0-alpha.1 <5.0.0-0
       '@deepseek-ai/dsh-app-boot': '>=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.3.0-0'
       '@deepseek-ai/dsh-typert-protocol': '>=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.3.0-0'
-      react: ^18.2.0
-      react-dom: ^18.2.0
+      react: ^18.2.0 || ^19.0.0
+      react-dom: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       '@deepseek-ai/dsh-app-boot':
+        optional: true
+      '@deepseek-ai/dsh-typert-protocol':
         optional: true
 
   emoji-regex@8.0.0:
@@ -371,11 +373,11 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@tencent-connect/dsh-qqbot@0.5.5(@deepseek-ai/schemastery@3.19.0)':
+  '@tencent-connect/dsh-qqbot@0.5.6(@deepseek-ai/schemastery@3.19.0)':
     dependencies:
       '@deepseek-ai/schemastery': 3.19.0
       '@tencent-connect/qqbot-connector': 1.2.0
-      '@tencent-connect/qqbot-nodejs': 1.0.6
+      '@tencent-connect/qqbot-nodejs': 1.1.0
       js-yaml: 4.3.2
       qrcode: 1.5.4
       yaml: 2.8.1
@@ -389,7 +391,7 @@ snapshots:
     dependencies:
       qrcode-terminal: 0.12.0
 
-  '@tencent-connect/qqbot-nodejs@1.0.6':
+  '@tencent-connect/qqbot-nodejs@1.1.0':
     dependencies:
       ws: 8.23.0
     transitivePeerDependencies:
@@ -422,104 +424,104 @@ snapshots:
 
   dijkstrajs@1.0.3: {}
 
-  dsh-mnemon-provider-byterover@0.5.9(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55)):
+  dsh-mnemon-provider-byterover@0.5.12(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67)):
     dependencies:
-      dsh-mnemon-source-memory-spaces: 0.5.35(dsh-mnemon@0.5.55)
+      dsh-mnemon-source-memory-spaces: 0.5.41(dsh-mnemon@0.5.67)
 
-  dsh-mnemon-provider-hindsight@0.5.8(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55)):
+  dsh-mnemon-provider-hindsight@0.5.11(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67)):
     dependencies:
-      dsh-mnemon-source-memory-spaces: 0.5.35(dsh-mnemon@0.5.55)
+      dsh-mnemon-source-memory-spaces: 0.5.41(dsh-mnemon@0.5.67)
 
-  dsh-mnemon-provider-holographic@0.5.9(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55)):
+  dsh-mnemon-provider-holographic@0.5.12(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67)):
     dependencies:
-      dsh-mnemon-source-memory-spaces: 0.5.35(dsh-mnemon@0.5.55)
+      dsh-mnemon-source-memory-spaces: 0.5.41(dsh-mnemon@0.5.67)
 
-  dsh-mnemon-provider-honcho@0.5.6(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55)):
+  dsh-mnemon-provider-honcho@0.5.8(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67)):
     dependencies:
-      dsh-mnemon-source-memory-spaces: 0.5.35(dsh-mnemon@0.5.55)
+      dsh-mnemon-source-memory-spaces: 0.5.41(dsh-mnemon@0.5.67)
 
-  dsh-mnemon-provider-mem0@0.5.6(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55)):
+  dsh-mnemon-provider-mem0@0.5.8(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67)):
     dependencies:
-      dsh-mnemon-source-memory-spaces: 0.5.35(dsh-mnemon@0.5.55)
+      dsh-mnemon-source-memory-spaces: 0.5.41(dsh-mnemon@0.5.67)
 
-  dsh-mnemon-provider-mnemon-native@0.5.12(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55)):
+  dsh-mnemon-provider-mnemon-native@0.5.13(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67)):
     dependencies:
-      dsh-mnemon-source-memory-spaces: 0.5.35(dsh-mnemon@0.5.55)
+      dsh-mnemon-source-memory-spaces: 0.5.41(dsh-mnemon@0.5.67)
 
-  dsh-mnemon-provider-openviking@0.5.12(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55)):
+  dsh-mnemon-provider-openviking@0.5.14(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67)):
     dependencies:
-      dsh-mnemon-source-memory-spaces: 0.5.35(dsh-mnemon@0.5.55)
+      dsh-mnemon-source-memory-spaces: 0.5.41(dsh-mnemon@0.5.67)
 
-  dsh-mnemon-provider-retaindb@0.5.8(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55)):
+  dsh-mnemon-provider-retaindb@0.5.10(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67)):
     dependencies:
-      dsh-mnemon-source-memory-spaces: 0.5.35(dsh-mnemon@0.5.55)
+      dsh-mnemon-source-memory-spaces: 0.5.41(dsh-mnemon@0.5.67)
 
-  dsh-mnemon-provider-supermemory@0.5.7(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55)):
+  dsh-mnemon-provider-supermemory@0.5.9(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67)):
     dependencies:
-      dsh-mnemon-source-memory-spaces: 0.5.35(dsh-mnemon@0.5.55)
+      dsh-mnemon-source-memory-spaces: 0.5.41(dsh-mnemon@0.5.67)
 
-  dsh-mnemon-source-documents@0.6.7(dsh-mnemon@0.5.55):
+  dsh-mnemon-source-documents@0.6.12(dsh-mnemon@0.5.67):
     dependencies:
       '@deepseek-ai/schemastery': 3.19.0
-      dsh-mnemon: 0.5.55
+      dsh-mnemon: 0.5.67
 
-  dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55):
+  dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67):
     dependencies:
       '@deepseek-ai/schemastery': 3.19.0
-      dsh-mnemon: 0.5.55
+      dsh-mnemon: 0.5.67
 
-  dsh-mnemon-source-runtime@0.5.26(dsh-mnemon@0.5.55):
+  dsh-mnemon-source-runtime@0.5.30(dsh-mnemon@0.5.67):
     dependencies:
       '@deepseek-ai/schemastery': 3.19.0
-      dsh-mnemon: 0.5.55
+      dsh-mnemon: 0.5.67
 
-  dsh-mnemon-source-skills@0.5.19(dsh-mnemon@0.5.55):
+  dsh-mnemon-source-skills@0.6.1(dsh-mnemon@0.5.67):
     dependencies:
-      dsh-mnemon: 0.5.55
+      dsh-mnemon: 0.5.67
       yaml: 2.9.1
 
-  dsh-mnemon-strategy-auto-capture@0.5.7(dsh-mnemon@0.5.55):
+  dsh-mnemon-strategy-auto-capture@0.5.10(dsh-mnemon@0.5.67):
     dependencies:
-      dsh-mnemon: 0.5.55
+      dsh-mnemon: 0.5.67
 
-  dsh-mnemon-strategy-default-three-tier@0.5.17(dsh-mnemon@0.5.55):
+  dsh-mnemon-strategy-default-three-tier@0.5.19(dsh-mnemon@0.5.67):
     dependencies:
-      dsh-mnemon: 0.5.55
+      dsh-mnemon: 0.5.67
 
-  dsh-mnemon-strategy-general@0.5.5(dsh-mnemon@0.5.55):
+  dsh-mnemon-strategy-general@0.5.8(dsh-mnemon@0.5.67):
     dependencies:
-      dsh-mnemon: 0.5.55
+      dsh-mnemon: 0.5.67
 
-  dsh-mnemon-strategy-light-context@0.5.8(dsh-mnemon@0.5.55):
+  dsh-mnemon-strategy-light-context@0.5.10(dsh-mnemon@0.5.67):
     dependencies:
-      dsh-mnemon: 0.5.55
+      dsh-mnemon: 0.5.67
 
-  dsh-mnemon-strategy-scoped@0.5.7(dsh-mnemon@0.5.55):
+  dsh-mnemon-strategy-scoped@0.5.10(dsh-mnemon@0.5.67):
     dependencies:
-      dsh-mnemon: 0.5.55
+      dsh-mnemon: 0.5.67
 
-  dsh-mnemon@0.5.55:
+  dsh-mnemon@0.5.67:
     dependencies:
       '@deepseek-ai/cosmokit': 1.9.0
       '@deepseek-ai/schemastery': 3.19.0
-      dsh-mnemon-provider-byterover: 0.5.9(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55))
-      dsh-mnemon-provider-hindsight: 0.5.8(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55))
-      dsh-mnemon-provider-holographic: 0.5.9(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55))
-      dsh-mnemon-provider-honcho: 0.5.6(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55))
-      dsh-mnemon-provider-mem0: 0.5.6(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55))
-      dsh-mnemon-provider-mnemon-native: 0.5.12(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55))
-      dsh-mnemon-provider-openviking: 0.5.12(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55))
-      dsh-mnemon-provider-retaindb: 0.5.8(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55))
-      dsh-mnemon-provider-supermemory: 0.5.7(dsh-mnemon-source-memory-spaces@0.5.35(dsh-mnemon@0.5.55))
-      dsh-mnemon-source-documents: 0.6.7(dsh-mnemon@0.5.55)
-      dsh-mnemon-source-memory-spaces: 0.5.35(dsh-mnemon@0.5.55)
-      dsh-mnemon-source-runtime: 0.5.26(dsh-mnemon@0.5.55)
-      dsh-mnemon-source-skills: 0.5.19(dsh-mnemon@0.5.55)
-      dsh-mnemon-strategy-auto-capture: 0.5.7(dsh-mnemon@0.5.55)
-      dsh-mnemon-strategy-default-three-tier: 0.5.17(dsh-mnemon@0.5.55)
-      dsh-mnemon-strategy-general: 0.5.5(dsh-mnemon@0.5.55)
-      dsh-mnemon-strategy-light-context: 0.5.8(dsh-mnemon@0.5.55)
-      dsh-mnemon-strategy-scoped: 0.5.7(dsh-mnemon@0.5.55)
+      dsh-mnemon-provider-byterover: 0.5.12(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67))
+      dsh-mnemon-provider-hindsight: 0.5.11(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67))
+      dsh-mnemon-provider-holographic: 0.5.12(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67))
+      dsh-mnemon-provider-honcho: 0.5.8(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67))
+      dsh-mnemon-provider-mem0: 0.5.8(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67))
+      dsh-mnemon-provider-mnemon-native: 0.5.13(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67))
+      dsh-mnemon-provider-openviking: 0.5.14(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67))
+      dsh-mnemon-provider-retaindb: 0.5.10(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67))
+      dsh-mnemon-provider-supermemory: 0.5.9(dsh-mnemon-source-memory-spaces@0.5.41(dsh-mnemon@0.5.67))
+      dsh-mnemon-source-documents: 0.6.12(dsh-mnemon@0.5.67)
+      dsh-mnemon-source-memory-spaces: 0.5.41(dsh-mnemon@0.5.67)
+      dsh-mnemon-source-runtime: 0.5.30(dsh-mnemon@0.5.67)
+      dsh-mnemon-source-skills: 0.6.1(dsh-mnemon@0.5.67)
+      dsh-mnemon-strategy-auto-capture: 0.5.10(dsh-mnemon@0.5.67)
+      dsh-mnemon-strategy-default-three-tier: 0.5.19(dsh-mnemon@0.5.67)
+      dsh-mnemon-strategy-general: 0.5.8(dsh-mnemon@0.5.67)
+      dsh-mnemon-strategy-light-context: 0.5.10(dsh-mnemon@0.5.67)
+      dsh-mnemon-strategy-scoped: 0.5.10(dsh-mnemon@0.5.67)
       fflate: 0.8.3
       yaml: 2.9.1
       zod: 4.6.7

@@ -43,12 +43,40 @@ def authenticate(engine, container, origin, output_directory):
     if not cookies:
         raise RuntimeError('The test server did not issue a browser session cookie.')
     print(f'Authenticated Web returned HTTP 200; saved {len(cookies)} temporary cookie(s).')
-    # Verify the pinned QQ bundle loaded its binding page routes, without binding an account.
-    binding_url = urllib.parse.urljoin(origin, '/qqbot/im-qqbot/bind')
-    with opener.open(binding_url, timeout=15) as response:
+    # Use the installed plugin's protocol so the same test covers the upgrade baseline.
+    version = subprocess.check_output([
+        engine, 'exec', '--user', 'node', container, 'node', '-e',
+        'const fs=require("node:fs"); console.log(JSON.parse(fs.readFileSync(process.env.DSH_HOME+'
+        '"/profiles/web/node_modules/@tencent-connect/dsh-qqbot/package.json")).version);',
+    ], text=True).strip()
+    modern = tuple(map(int, version.split('-', 1)[0].split('.'))) >= (0, 5, 6)
+    if modern:
+        binding_url = urllib.parse.urljoin(origin, '/api/dsh-qqbot/bind')
+        payload = {
+            'type': 'client-request', 'rpcId': 'docker-smoke-bind-state', 'method': 'dsh-qqbot/bind',
+            'payload': {'method': 'bind.state', 'payload': {}},
+        }
+        request = urllib.request.Request(binding_url, method='POST', data=json.dumps(payload).encode(), headers={
+            'Content-Type': 'application/json', 'Origin': origin.rstrip('/'),
+        })
+        anonymous = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with anonymous.open(request, timeout=15):
+                raise RuntimeError('QQ Bot binding endpoint allowed an unauthenticated request.')
+        except urllib.error.HTTPError as error:
+            if error.code != 401:
+                raise RuntimeError(f'Anonymous QQ Bot binding endpoint returned HTTP {error.code}, expected 401.') from None
+        print('QQ Bot binding endpoint rejected an unauthenticated request with HTTP 401.')
+    else:
+        request = urllib.parse.urljoin(origin, '/qqbot/im-qqbot/bind')
+    with opener.open(request, timeout=15) as response:
         if response.status != 200:
             raise RuntimeError(f'QQ Bot binding endpoint returned HTTP {response.status}.')
         state = json.load(response)
+    if modern:
+        if state.get('type') != 'server-response' or state.get('rpcId') != payload['rpcId'] or state.get('result', {}).get('ok') is not True:
+            raise RuntimeError('QQ Bot binding endpoint did not return a successful RPC response.')
+        state = state['result'].get('value')
     if not isinstance(state, dict) or not isinstance(state.get('phase'), str):
         raise RuntimeError('QQ Bot binding endpoint did not return its binding state.')
     print('QQ Bot binding endpoint returned HTTP 200 with a binding state.')

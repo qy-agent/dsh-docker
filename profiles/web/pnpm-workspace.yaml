@@ -6,3 +6,16 @@ nodeLinker: hoisted
 autoInstallPeers: false
 allowBuilds:
   sharp: true
+minimumReleaseAgeExclude:
+  - dsh-mnemon-provider-byterover@0.5.12
+  - dsh-mnemon-provider-hindsight@0.5.11
+  - dsh-mnemon-provider-holographic@0.5.12
+  - dsh-mnemon-source-documents@0.6.12
+  - dsh-mnemon-source-memory-spaces@0.5.41
+  - dsh-mnemon-source-runtime@0.5.30
+  - dsh-mnemon-source-skills@0.6.1
+  - dsh-mnemon-strategy-auto-capture@0.5.10
+  - dsh-mnemon-strategy-default-three-tier@0.5.19
+  - dsh-mnemon-strategy-general@0.5.8
+  - dsh-mnemon-strategy-scoped@0.5.10
+  - dsh-mnemon@0.5.67

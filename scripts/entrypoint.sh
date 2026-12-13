@@ -38,6 +38,7 @@ fi
 mkdir -p -- "${managed_directories[@]}"
 seed_directory="${DSH_SEED_DIR:-/opt/dsh-seed/profiles/web}"
 profile_directory="$DSH_HOME/profiles/web"
+profile_sync_script="${DSH_DOCKER_LIB_DIR:-/usr/local/lib/dsh-docker}/sync-profile.mjs"
 staging_directory=''
 arguments_file=''
 
@@ -54,6 +55,7 @@ trap cleanup EXIT
 # Release the initialization lock before starting the long-lived application.
 exec 9>"$DSH_HOME/profiles/.dsh-docker-init.lock"
 flock -x 9
+node "$profile_sync_script" recover "$profile_directory"
 if [[ ! -f "$profile_directory/package.json" ]]; then
     if [[ -e "$profile_directory" || -L "$profile_directory" ]]; then
         if [[ ! -d "$profile_directory" || -L "$profile_directory" ]] \
@@ -74,6 +76,7 @@ if [[ ! -f "$profile_directory/package.json" ]]; then
     staging_directory=''
     printf 'dsh-docker: initialized the web profile with preinstalled mnemon and QQ Bot.\n'
 fi
+node "$profile_sync_script" sync "$profile_directory" "$seed_directory"
 flock -u 9
 exec 9>&-
 

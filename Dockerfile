@@ -39,12 +39,12 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY core/ /opt/dsh/
 RUN --mount=type=cache,target=/home/node/.local/share/pnpm/store \
-    pnpm --dir /opt/dsh install --prod --frozen-lockfile \
+    NODE_USE_ENV_PROXY=1 pnpm --dir /opt/dsh install --prod --frozen-lockfile \
         --store-dir /home/node/.local/share/pnpm/store
 
 COPY profiles/web/ /opt/dsh-seed/profiles/web/
 RUN --mount=type=cache,target=/home/node/.local/share/pnpm/store \
-    pnpm --dir /opt/dsh-seed/profiles/web install --prod --frozen-lockfile \
+    NODE_USE_ENV_PROXY=1 pnpm --dir /opt/dsh-seed/profiles/web install --prod --frozen-lockfile \
         --store-dir /home/node/.local/share/pnpm/store
 
 COPY scripts/prune-dependencies.mjs scripts/prepare-profile.mjs /usr/local/lib/dsh-docker/
@@ -80,13 +80,14 @@ ENV HOME=/home/node \
     PATH=/opt/dsh/node_modules/.bin:/opt/dsh-python/bin:/home/node/.local/bin:/home/node/.local/share/pnpm:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     DSH_BIND_HOST=auto \
     DSH_PORT=3080 \
+    DSH_SYNC_PLUGINS=1 \
     TZ=Asia/Shanghai
 
 COPY --from=dependencies /opt/dsh/ /opt/dsh/
 COPY --from=dependencies /opt/dsh-seed/ /opt/dsh-seed/
 COPY --from=dependencies /opt/dsh-image/ /opt/dsh-image/
 COPY scripts/entrypoint.sh /usr/local/bin/dsh-entrypoint
-COPY scripts/web-options.mjs scripts/healthcheck.mjs /usr/local/lib/dsh-docker/
+COPY scripts/web-options.mjs scripts/healthcheck.mjs scripts/sync-profile.mjs /usr/local/lib/dsh-docker/
 COPY LICENSE /usr/local/share/licenses/dsh-docker/LICENSE
 
 WORKDIR /home/node/workspaces/default
@@ -95,7 +96,7 @@ RUN chmod 0755 /usr/local/bin/dsh-entrypoint \
 
 VOLUME ["/home/node"]
 EXPOSE 3080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=6m --retries=3 \
     CMD ["node", "/usr/local/lib/dsh-docker/healthcheck.mjs"]
 
 # The entrypoint initializes volume permissions, then execs as node.

@@ -2,8 +2,8 @@
   "name": "dsh-profile-web",
   "private": true,
   "dependencies": {
-    "dsh-mnemon": "0.5.55",
-    "@tencent-connect/dsh-qqbot": "0.5.5"
+    "dsh-mnemon": "0.5.67",
+    "@tencent-connect/dsh-qqbot": "0.5.6"
   },
   "dsh": {
     "profile": {

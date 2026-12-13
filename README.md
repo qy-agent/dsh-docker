@@ -14,7 +14,7 @@ docker compose up -d
 docker compose logs -f dsh
 ```
 
-启动时会拉取最新镜像，用户数据保存到部署目录的 `./data`。
+启动时会拉取最新镜像，用户数据保存到部署目录的 `./data`。更换镜像后，已安装的内置插件自动同步到镜像指定版本。
 
 需要固定镜像版本时，修改 `.env` 中的 `DSH_IMAGE`，使用发布的版本标签或 `sha-<完整提交 SHA>` 标签。更新镜像并重建容器：
 
@@ -33,9 +33,9 @@ docker compose up -d
 |---|---|
 | 基础镜像 | Node.js `24.22.3` / Debian Bookworm slim |
 | pnpm | `11.28.5` |
-| DSH | `0.2.2-rc.5` |
-| dsh-mnemon | `0.5.55` |
-| QQ 机器人插件 | `@tencent-connect/dsh-qqbot@0.5.5` |
+| DSH | `0.3.0-rc.1`（上游 `next` 候选版本） |
+| dsh-mnemon | `0.5.67` |
+| QQ 机器人插件 | `@tencent-connect/dsh-qqbot@0.5.6` |
 | Mnemon CLI | `@mnemon-dev/mnemon@0.2.15` |
 | 浏览器自动化 | Debian Chromium、`agent-browser@0.45.0`，支持 amd64、arm64 |
 | Python | Debian Python 3.11、uv `0.9.11`、python-docx、openpyxl、python-pptx、pypdf |
@@ -88,7 +88,7 @@ Compose 把宿主机 `./data` 挂载到容器 `/home/node`。因此容器中的 
 
 ```text
 /opt/dsh/                              DSH 主程序和镜像内置依赖
-/opt/dsh-seed/profiles/web/             完整预装 profile，供首次初始化
+/opt/dsh-seed/profiles/web/             完整预装 profile，供初始化和内置插件更新
 /opt/dsh-image/versions.json            镜像组件版本清单
 
 /home/node/                            持久化 home
@@ -116,9 +116,15 @@ QQ 机器人默认使用 `/home/node/.dsh-qqbot/workspace`。如果希望 QQ 项
 
 ### 首次启动和镜像升级
 
-镜像在构建阶段准备完整的预装 profile。首次启动时，入口脚本在锁保护下把它复制到 `.dsh/profiles/web`，保留包目录和相对符号链接，并通过目录重命名完成初始化。已有 profile 的插件、启用列表和配置继续沿用。没有 `package.json` 的非空 profile 会报错并保留文件，便于人工修复。
+镜像在构建阶段准备完整的预装 profile。首次启动时，入口脚本在锁保护下把它复制到 `.dsh/profiles/web`，保留包目录和相对符号链接，并通过目录重命名完成初始化。没有 `package.json` 的非空 profile 会报错并保留文件，便于人工修复。
 
-更换镜像会更新 `/opt/dsh` 中的主程序；数据卷中的插件版本和用户配置保持原状。这样用户自行安装或升级的插件不会被镜像默认版本覆盖。需要升级已有插件时，使用 DSH 插件管理命令。跨 CPU 架构迁移 home 后，平台原生依赖需要在目标架构重新安装。
+默认 `DSH_SYNC_PLUGINS=1`。当镜像内置插件清单、锁文件或 CPU 架构改变时，入口脚本将已有 profile 中安装的内置插件同步到镜像的固定版本，包括降级镜像时的版本同步；用户额外安装的插件依赖、启用列表和 `cordis.patch.yml` 保留。用户移除的插件不会重新添加，禁用的插件继续禁用。首次采用此流程的旧部署也会自动同步，无需先执行插件更新命令。同一镜像的普通重启不会重复安装，期间手动修改的插件版本保留到下次镜像插件清单或锁文件改变。
+
+只有内置插件、且依赖设置与预装 profile 一致时，更新直接复用镜像内已经安装的依赖，无需联网。有用户额外插件或自定义依赖设置时，在临时 profile 中用 pnpm 安装，优先使用持久化缓存，缺少的包需要访问对应的软件源。完成后才替换正式 profile，并在 `.dsh/profiles/.web-image-backup` 保留最近一次更新前的完整 profile；更新失败会终止启动并保留原目录，下次启动重新尝试。初始化、同步和中断恢复共用一个锁。
+
+需要下载依赖的首次升级可能耗时较长，单次安装最多等待 5 分钟，镜像健康检查提供 6 分钟的启动宽限期。
+
+需要完全自行管理内置插件版本时，在 `.env` 设置 `DSH_SYNC_PLUGINS=0`，然后重新创建容器。自动同步由镜像入口脚本默认启用，已有部署仅更新镜像也能使用。跨 CPU 架构迁移后，用户全局安装的其他原生 CLI 仍需在目标架构重新安装。
 
 构建时从固定版本的 mnemon bundle 读取完整默认配置，再将 `remoteAccess` 设置为 `trusted-host`，允许经过 DSH 认证的远程界面管理记忆与设置。这份覆盖只写入首次初始化的 profile。DSH 的 patch 替换整个 `config` 对象，升级 mnemon 后应核对保留的配置与新默认值。
 
@@ -129,11 +135,11 @@ docker compose exec --user node dsh dsh plugin --profile web add -w 插件完整
 docker compose restart dsh
 ```
 
-例如更新预装插件：
+内置插件通常随镜像自动更新。需要临时手动指定版本时，例如：
 
 ```sh
-docker compose exec --user node dsh dsh plugin --profile web add -w dsh-mnemon@0.5.55
-docker compose exec --user node dsh dsh plugin --profile web add -w @tencent-connect/dsh-qqbot@0.5.5
+docker compose exec --user node dsh dsh plugin --profile web add -w dsh-mnemon@0.5.67
+docker compose exec --user node dsh dsh plugin --profile web add -w @tencent-connect/dsh-qqbot@0.5.6
 docker compose restart dsh
 ```
 
@@ -143,7 +149,7 @@ docker compose restart dsh
 
 ```sh
 docker compose exec --user node dsh dsh plugin --profile web remove -w @xmanrui/dsh-im
-docker compose exec --user node dsh dsh plugin --profile web add -w @tencent-connect/dsh-qqbot@0.5.5
+docker compose exec --user node dsh dsh plugin --profile web add -w @tencent-connect/dsh-qqbot@0.5.6
 docker compose restart dsh
 ```
 
@@ -239,7 +245,9 @@ make build CONTAINER_ENGINE=podman
 make smoke CONTAINER_ENGINE=podman
 ```
 
-`make test` 覆盖具体 IP 绑定、公开 URL 与可信地址、认证响应的健康检查、首次初始化、并发初始化、符号链接和已有用户配置保留、依赖清理脚本（source map、预编译文件与 agent-browser 去重及其失败保护），以及 Compose 中 `.env` 代理覆盖宿主机变量和空值禁用代理。`make smoke` 创建临时数据卷，启动 Web、验证原生终端与 agent-browser 内置技能可用，以 `node` 用户验证 DSH 实际选择 bwrap，以及工作区和额外目录写入、范围外写入拒绝、只读模式、独立 `/tmp` 与 PID 命名空间；随后验证 Chromium 与 agent-browser 的页面打开、中文快照、点击和截图，验证临时登录与 QQ 绑定页接口、安装一个本地测试插件、保存真实 Mnemon 记忆和 QQ 状态，再重建容器验证插件加载与数据保留。浏览器测试使用内嵌页面；测试不调用模型 API，结束后清理自己的容器和卷。
+`make test` 覆盖具体 IP 绑定、公开 URL 与可信地址、认证响应的健康检查、首次及并发初始化、内置插件自动同步、离线依赖复用、用户插件与禁用状态保留、安装失败回滚与中断恢复、符号链接、依赖清理脚本（source map、预编译文件与 agent-browser 去重及其失败保护），以及 Compose 中 `.env` 代理覆盖宿主机变量和空值禁用代理。`make smoke` 创建临时数据卷，启动 Web、验证原生终端与 agent-browser 内置技能可用，以 `node` 用户验证 DSH 实际选择 bwrap，以及工作区和额外目录写入、范围外写入拒绝、只读模式、独立 `/tmp` 与 PID 命名空间；随后验证 Chromium 与 agent-browser 的页面打开、中文快照、点击和截图，验证临时登录与 QQ 绑定页接口、安装一个本地测试插件、保存真实 Mnemon 记忆和 QQ 状态，模拟旧内置插件版本声明，再重建容器验证自动同步、lockfile、用户插件加载与数据保留。浏览器测试使用内嵌页面；测试不调用模型 API，结束后清理自己的容器和卷。
+
+容器测试默认不使用代理。需要代理下载升级依赖时，可以设置 `DSH_TEST_HTTP_PROXY` 和 `DSH_TEST_HTTPS_PROXY`；登录与健康检查仍直接访问临时容器。
 
 跨版本升级使用两个不同的镜像，在同一个临时 home 上验证：
 
@@ -247,7 +255,7 @@ make smoke CONTAINER_ENGINE=podman
 make upgrade-test IMAGE=dsh-docker:local UPGRADE_FROM=ghcr.io/qy-agent/dsh-docker:latest
 ```
 
-也支持 `CONTAINER_ENGINE=podman`。需要固定旧版本时，将 `UPGRADE_FROM` 改为旧版本的 `sha-<完整提交 SHA>` 标签或 digest。缺少的镜像会先拉取；两个引用解析为同一镜像时，测试直接报错。测试先在旧镜像中安装本地插件、写入插件配置并保存记忆、QQ 状态与工作区，再使用新镜像启动。它比较 profile 清单、lockfile、配置和插件文件的哈希，验证自定义插件及其配置实际加载，并在升级后的容器中验证 Web、QQ 绑定接口、原生终端、bwrap 和浏览器。整个过程只使用自己的临时容器和卷。
+也支持 `CONTAINER_ENGINE=podman`。需要固定旧版本时，将 `UPGRADE_FROM` 改为旧版本的 `sha-<完整提交 SHA>` 标签或 digest。缺少的镜像会先拉取；两个引用解析为同一镜像时，测试直接报错。测试先在禁用网络的临时 home 上验证只有内置插件时的离线升级和配置保留，再在另一个 home 中用旧镜像安装本地插件、写入插件配置并保存记忆、QQ 状态与工作区，随后使用新镜像启动。它验证内置插件的版本和 lockfile 已同步到新镜像，同时比较用户插件依赖、启用列表、配置和插件文件，验证自定义插件及其配置实际加载，并在升级后的容器中验证 Web、QQ 绑定接口、原生终端、bwrap 和浏览器。整个过程只使用自己的临时容器和卷。
 
 `.github/workflows/build.yml` 先运行单元测试，再运行 amd64 构建、持久化与跨版本升级测试，以及 arm64 构建。升级基线默认为当前仓库已发布的 `latest`，在新镜像构建前拉取并固定到 digest；可以通过仓库 Actions 变量 `DSH_UPGRADE_FROM` 或手动运行的 `upgrade_from` 输入指定其他旧镜像，输入优先于变量。首次发布或 fork 仓库时，需指定已有的兼容镜像作为基线；基线拉取或升级失败会阻止发布。
 
