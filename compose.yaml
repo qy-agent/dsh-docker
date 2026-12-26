@@ -14,7 +14,7 @@ services:
       - systempaths=unconfined
     ports:
       - '${DSH_PUBLISH_ADDRESS:-127.0.0.1}:${DSH_PUBLISH_PORT:-3080}:3080'
-      - '127.0.0.1:${DSH_NOVNC_PORT:-6080}:6080'
+      - '${DSH_NOVNC_PUBLISH_ADDRESS:-127.0.0.1}:${DSH_NOVNC_PORT:-6080}:6080'
     volumes:
       - ./data:/home/node:Z
     working_dir: /home/node/workspaces/default

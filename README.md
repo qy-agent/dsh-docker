@@ -49,9 +49,11 @@ docker compose up -d
 
 使用本地构建的镜像时，执行 `DSH_IMAGE=dsh-docker:local docker compose up -d --pull never`。
 
-启用 noVNC 后，打开 `http://127.0.0.1:6080/vnc.html`，点击连接并输入桌面密码。Openbox 默认没有任务栏，**右键点击空白桌面**可打开 `Chromium · main` 或终端，`Alt+Tab` 切换窗口。关闭 noVNC 网页只会断开查看，不会关闭桌面程序。
+启用 noVNC 后，默认在宿主机打开 `http://127.0.0.1:6080/vnc.html`，点击连接并输入桌面密码。Openbox 默认没有任务栏，**右键点击空白桌面**可打开 `Chromium · main` 或终端，`Alt+Tab` 切换窗口。关闭 noVNC 网页只会断开查看，不会关闭桌面程序。
 
-Compose 始终在宿主机 `127.0.0.1` 上映射 noVNC 端口，不受 `DSH_PUBLISH_ADDRESS` 影响。即使关闭 noVNC，Docker 仍会占用该端口；如有冲突，在 `.env` 中修改 `DSH_NOVNC_PORT`（默认 `6080`）。容器内 websockify 使用 `6080`，原始 VNC 仅监听容器回环地址。
+**从可信局域网访问桌面**：在 `.env` 中将 `DSH_NOVNC_PUBLISH_ADDRESS` 设为 Docker 宿主机的局域网 IP，例如 `DSH_NOVNC_PUBLISH_ADDRESS=192.168.1.10`。执行 `docker compose up -d` 后，其他设备用浏览器打开 `http://192.168.1.10:6080/vnc.html`。可用 `docker compose port dsh 6080` 核对实际映射。此设置独立于 DSH Web 的 `DSH_PUBLISH_ADDRESS`，不需要同时开放 Web。
+
+即使关闭 noVNC，Docker 仍会占用映射端口；如有冲突，在 `.env` 中修改 `DSH_NOVNC_PORT`（默认 `6080`）。`6080` 提供的是浏览器界面，不是原生 VNC 服务。原生 VNC 的 `5900` 端口仅监听容器回环地址，不对外发布。
 
 桌面只随 `web` 命令启动。可在 `.env` 修改分辨率 `DSH_DESKTOP_RESOLUTION`（默认 `1440x900`，宽高各 100～4096）和色深 `DSH_DESKTOP_DEPTH`（`16` 或 `24`，默认 `24`）。直接使用 `docker run` 启用 noVNC 时，需显式启用两个开关、传入独立密码并使用 `-p 127.0.0.1:6080:6080`。
 
@@ -233,7 +235,7 @@ docker inspect "$(docker compose ps -q dsh)" \
 
 ## 局域网与反向代理
 
-默认仅将端口发布到宿主机回环地址。在 `.env` 中配置局域网访问，例如：
+DSH Web 和 noVNC 默认都仅发布到宿主机回环地址。以下配置只开放 DSH Web；桌面访问请单独设置 [noVNC 的发布地址](#启用虚拟桌面)。在 `.env` 中配置 Web 局域网访问，例如：
 
 ```dotenv
 DSH_PUBLISH_ADDRESS=0.0.0.0
