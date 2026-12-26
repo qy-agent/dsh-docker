@@ -9,6 +9,7 @@ import unittest
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
+AGENTS_SEED = REPOSITORY / 'defaults' / 'AGENTS.md'
 
 
 @unittest.skipIf(os.getuid() == 0, 'Non-root bootstrap tests; root permissions are tested in the container smoke test.')
@@ -67,6 +68,7 @@ if os.environ.get('DSH_TEST_PNPM_CONFIG_CHANGE') == '1':
             'HOME': str(self.user_home),
             'DSH_HOME': str(self.user_home / '.dsh'),
             'DSH_AGENTS_HOME': str(self.user_home / '.agents'),
+            'DSH_AGENTS_SEED_FILE': str(AGENTS_SEED),
             'MNEMON_DATA_DIR': str(self.user_home / '.mnemon'),
             'DSH_SEED_DIR': str(self.seed),
             'DSH_DOCKER_LIB_DIR': str(REPOSITORY / 'scripts'),
@@ -77,6 +79,8 @@ if os.environ.get('DSH_TEST_PNPM_CONFIG_CHANGE') == '1':
             'DSH_PUBLIC_URL': 'http://localhost:3080/',
             'DSH_PORT': '3080',
             'DSH_TRUSTED_HOSTS': '',
+            'DSH_DESKTOP_ENABLED': '0',
+            'DSH_NOVNC_ENABLED': '0',
             'PATH': str(self.binary_directory) + os.pathsep + os.environ['PATH'],
         }
 
@@ -122,8 +126,42 @@ if os.environ.get('DSH_TEST_PNPM_CONFIG_CHANGE') == '1':
         self.assertEqual(os.readlink(link), 'real-package')
         self.assertTrue((link / 'index.js').is_file())
         self.assertTrue((self.user_home / '.agents' / 'skills').is_dir())
+        for directory in ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Videos', 'Applications',
+                          '.config/agent-browser/main']:
+            self.assertTrue((self.user_home / directory).is_dir())
         self.assertEqual(self.pnpm_calls(), [])
         self.assertTrue((self.profile / '.dsh-docker-plugins.json').is_file())
+
+    def test_global_instructions_are_copied_only_when_missing(self):
+        instructions = self.user_home / 'custom agents' / 'AGENTS.md'
+        self.environment['DSH_AGENTS_HOME'] = str(instructions.parent)
+        self.assertEqual(self.run_entrypoint('true').returncode, 0)
+        self.assertEqual(instructions.read_bytes(), AGENTS_SEED.read_bytes())
+        for content in ['Keep my instructions.\n', '']:
+            instructions.write_text(content)
+            self.assertEqual(self.run_entrypoint('true').returncode, 0)
+            self.assertEqual(instructions.read_text(), content)
+        instructions.unlink()
+        self.environment['DSH_SYNC_PLUGINS'] = '0'
+        self.assertEqual(self.run_entrypoint('true').returncode, 0)
+        self.assertEqual(instructions.read_bytes(), AGENTS_SEED.read_bytes())
+
+    def test_existing_dsh_instructions_suppress_shared_defaults(self):
+        instructions = self.user_home / '.dsh' / 'AGENTS.md'
+        instructions.parent.mkdir(parents=True)
+        instructions.write_text('Custom rules\n')
+        self.assertEqual(self.run_entrypoint('true').returncode, 0)
+        self.assertEqual(instructions.read_text(), 'Custom rules\n')
+        self.assertFalse((self.user_home / '.agents' / 'AGENTS.md').exists())
+
+    def test_dangling_instructions_link_is_preserved(self):
+        instructions = self.user_home / '.agents' / 'AGENTS.md'
+        instructions.parent.mkdir(parents=True)
+        target = self.root / 'missing.md'
+        instructions.symlink_to(target)
+        self.assertEqual(self.run_entrypoint('true').returncode, 0)
+        self.assertEqual(instructions.readlink(), target)
+        self.assertFalse(target.exists())
 
     def test_recreation_preserves_installed_plugins_and_user_configuration(self):
         self.assertEqual(self.run_entrypoint('true').returncode, 0)
@@ -345,6 +383,30 @@ if os.environ.get('DSH_TEST_PNPM_CONFIG_CHANGE') == '1':
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sum('initialized' in result.stdout for result in results), 1)
         self.assertTrue((self.profile / 'node_modules' / 'linked-package' / 'index.js').exists())
+        self.assertEqual((self.user_home / '.agents' / 'AGENTS.md').read_bytes(), AGENTS_SEED.read_bytes())
+
+    def test_invalid_desktop_settings_fail_before_web_start(self):
+        for options, message in [
+            ({'DSH_NOVNC_ENABLED': '1'}, 'requires DSH_DESKTOP_ENABLED'),
+            ({'DSH_DESKTOP_ENABLED': '1', 'DSH_NOVNC_ENABLED': '1', 'DSH_NOVNC_PASSWORD': ''}, 'DSH_NOVNC_PASSWORD'),
+            ({'DSH_DESKTOP_ENABLED': '1', 'DSH_NOVNC_ENABLED': '1', 'DSH_NOVNC_PASSWORD': 'too-long-secret'}, 'DSH_NOVNC_PASSWORD'),
+            ({'DSH_DESKTOP_ENABLED': '1', 'DSH_DESKTOP_RESOLUTION': '4097x1200'}, 'DSH_DESKTOP_RESOLUTION'),
+            ({'DSH_DESKTOP_ENABLED': '1', 'DSH_DESKTOP_RESOLUTION': 'foo'}, 'DSH_DESKTOP_RESOLUTION'),
+            ({'DSH_DESKTOP_ENABLED': '1', 'DSH_DESKTOP_DEPTH': '99'}, 'DSH_DESKTOP_DEPTH'),
+        ]:
+            with self.subTest(message=message):
+                self.environment = {**self.environment, 'DSH_DESKTOP_ENABLED': '0', 'DSH_NOVNC_ENABLED': '0',
+                                    'DSH_DESKTOP_RESOLUTION': '1440x900', 'DSH_DESKTOP_DEPTH': '24', **options}
+                result = self.run_entrypoint('web')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+                self.assertNotIn('too-long-secret', result.stdout + result.stderr)
+                self.assertFalse((self.root / 'argv.json').exists())
+
+    def test_non_web_commands_do_not_start_desktop_services(self):
+        self.environment.update(DSH_DESKTOP_ENABLED='1', DSH_NOVNC_ENABLED='1', DSH_NOVNC_PASSWORD='')
+        result = self.run_entrypoint('true')
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_web_flags_and_additional_patch_paths_are_forwarded(self):
         result = self.run_entrypoint('dsh', 'web', '--patch', '/home/node/my patches/custom.yml')

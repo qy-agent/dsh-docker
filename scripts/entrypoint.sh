@@ -36,6 +36,8 @@ if [[ "$(id -u)" == 0 ]]; then
 fi
 
 mkdir -p -- "${managed_directories[@]}"
+mkdir -p -- "$dsh_user_home"/{Desktop,Documents,Downloads,Pictures,Videos,Applications} \
+    "$dsh_user_home/.config/agent-browser/main"
 seed_directory="${DSH_SEED_DIR:-/opt/dsh-seed/profiles/web}"
 profile_directory="$DSH_HOME/profiles/web"
 profile_sync_script="${DSH_DOCKER_LIB_DIR:-/usr/local/lib/dsh-docker}/sync-profile.mjs"
@@ -77,6 +79,10 @@ if [[ ! -f "$profile_directory/package.json" ]]; then
     printf 'dsh-docker: initialized the web profile with preinstalled mnemon and QQ Bot.\n'
 fi
 node "$profile_sync_script" sync "$profile_directory" "$seed_directory"
+if [[ ! -e "$DSH_AGENTS_HOME/AGENTS.md" && ! -L "$DSH_AGENTS_HOME/AGENTS.md" \
+    && ! -e "$DSH_HOME/AGENTS.md" && ! -L "$DSH_HOME/AGENTS.md" ]]; then
+    cp -nT -- "${DSH_AGENTS_SEED_FILE:-/opt/dsh-seed/AGENTS.md}" "$DSH_AGENTS_HOME/AGENTS.md"
+fi
 flock -u 9
 exec 9>&-
 
@@ -93,7 +99,7 @@ if [[ "$1" == web ]]; then
     mapfile -d '' -t web_arguments < "$arguments_file"
     rm -f -- "$arguments_file"
     arguments_file=''
-    exec dsh "${web_arguments[@]}" "$@"
+    exec bash "${DSH_DOCKER_LIB_DIR:-/usr/local/lib/dsh-docker}/run-web.sh" "${web_arguments[@]}" "$@"
 fi
 
 exec "$@"

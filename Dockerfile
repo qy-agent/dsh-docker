@@ -60,8 +60,15 @@ RUN node /usr/local/lib/dsh-docker/prune-dependencies.mjs \
 
 FROM base AS runtime
 LABEL org.opencontainers.image.title="deepseek-harness with mnemon and QQ Bot" \
-      org.opencontainers.image.description="DSH Web with a persistent /home/node and preinstalled plugins" \
+      org.opencontainers.image.description="DSH Web with persistent /home/node, plugins and an optional virtual desktop" \
       org.opencontainers.image.licenses="MIT"
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        novnc openbox scrot websockify wmctrl x11vnc xauth xclip xdotool xterm xvfb \
+    && rm -rf /var/lib/apt/lists/* \
+    && install -d -o node -g node -m 0700 /run/dsh-desktop \
+    && install -d -m 1777 /tmp/.X11-unix
 
 ENV HOME=/home/node \
     DSH_HOME=/home/node/.dsh \
@@ -74,6 +81,7 @@ ENV HOME=/home/node \
     XDG_CACHE_HOME=/home/node/.cache \
     UV_CACHE_DIR=/home/node/.cache/uv \
     AGENT_BROWSER_EXECUTABLE_PATH=/usr/bin/chromium \
+    AGENT_BROWSER_SOCKET_DIR=/run/dsh-desktop/browser \
     NODE_USE_ENV_PROXY=1 \
     NO_PROXY=localhost,127.0.0.1,::1 \
     no_proxy=localhost,127.0.0.1,::1 \
@@ -81,13 +89,20 @@ ENV HOME=/home/node \
     DSH_BIND_HOST=auto \
     DSH_PORT=3080 \
     DSH_SYNC_PLUGINS=1 \
+    DSH_DESKTOP_ENABLED=0 \
+    DSH_DESKTOP_RESOLUTION=1440x900 \
+    DSH_DESKTOP_DEPTH=24 \
+    DSH_NOVNC_ENABLED=0 \
+    XAUTHORITY=/run/dsh-desktop/Xauthority \
     TZ=Asia/Shanghai
 
 COPY --from=dependencies /opt/dsh/ /opt/dsh/
 COPY --from=dependencies /opt/dsh-seed/ /opt/dsh-seed/
 COPY --from=dependencies /opt/dsh-image/ /opt/dsh-image/
+COPY --chmod=0644 defaults/AGENTS.md /opt/dsh-seed/AGENTS.md
+COPY --chmod=0644 defaults/menu.xml /etc/xdg/openbox/menu.xml
 COPY scripts/entrypoint.sh /usr/local/bin/dsh-entrypoint
-COPY scripts/web-options.mjs scripts/healthcheck.mjs scripts/sync-profile.mjs /usr/local/lib/dsh-docker/
+COPY scripts/run-web.sh scripts/web-options.mjs scripts/healthcheck.mjs scripts/sync-profile.mjs /usr/local/lib/dsh-docker/
 COPY LICENSE /usr/local/share/licenses/dsh-docker/LICENSE
 
 WORKDIR /home/node/workspaces/default

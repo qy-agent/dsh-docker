@@ -1,6 +1,6 @@
 # dsh-docker
 
-构建预装 dsh-mnemon 和腾讯官方 QQ 机器人插件的 DeepSeek Harness Web 镜像。用户 home 固定为 `/home/node`，插件、配置、记忆、会话、QQ 机器人状态和工作区都通过一个目录持久化。主程序放在 `/opt/dsh`，更换镜像后沿用用户数据。
+构建预装 dsh-mnemon、腾讯官方 QQ 机器人插件和可选轻量桌面的 DeepSeek Harness Web 镜像。用户 home 固定为 `/home/node`，插件、配置、记忆、会话、浏览器数据和工作区都通过一个目录持久化。主程序放在 `/opt/dsh`，更换镜像后沿用用户数据。
 
 ## 快速启动
 
@@ -27,6 +27,36 @@ docker compose up -d
 
 启动后，进入“设置 → QQ 机器人”，使用手机 QQ 扫码绑定。机器人凭据保存在持久化 profile 的配置中，机器人状态、媒体与默认工作区保存在 `/home/node/.dsh-qqbot`。
 
+默认只运行 DSH Web，不启动桌面或 noVNC，也不需要桌面密码。如需图形界面，见[启用虚拟桌面](#启用虚拟桌面)。
+
+## 启用虚拟桌面
+
+三种模式都只使用 `compose.yaml`，在 `.env` 中选择：
+
+| 运行方式 | `DSH_DESKTOP_ENABLED` | `DSH_NOVNC_ENABLED` | 适用场景 |
+|---|---|---|---|
+| 默认 | `0` | `0` | 无头浏览器、命令行任务 |
+| 仅虚拟桌面 | `1` | `0` | 运行图形程序，不开放远程桌面 |
+| 可接管的桌面 | `1` | `1` | 通过浏览器查看和操作完整桌面 |
+
+启用 noVNC 时，还需在 `.env` 中将 `DSH_NOVNC_PASSWORD` 设为独立随机密码（恰好 8 位英文字母或数字），不要复用其他账号密码。此前使用桌面附加配置的用户，升级时请在 `.env` 中将两个开关都设为 `1`。
+
+修改配置后执行以下命令。要停用桌面，将两个开关设为 `0` 后再次执行：
+
+```sh
+docker compose up -d
+```
+
+使用本地构建的镜像时，执行 `DSH_IMAGE=dsh-docker:local docker compose up -d --pull never`。
+
+启用 noVNC 后，打开 `http://127.0.0.1:6080/vnc.html`，点击连接并输入桌面密码。Openbox 默认没有任务栏，**右键点击空白桌面**可打开 `Chromium · main` 或终端，`Alt+Tab` 切换窗口。关闭 noVNC 网页只会断开查看，不会关闭桌面程序。
+
+Compose 始终在宿主机 `127.0.0.1` 上映射 noVNC 端口，不受 `DSH_PUBLISH_ADDRESS` 影响。即使关闭 noVNC，Docker 仍会占用该端口；如有冲突，在 `.env` 中修改 `DSH_NOVNC_PORT`（默认 `6080`）。容器内 websockify 使用 `6080`，原始 VNC 仅监听容器回环地址。
+
+桌面只随 `web` 命令启动。可在 `.env` 修改分辨率 `DSH_DESKTOP_RESOLUTION`（默认 `1440x900`，宽高各 100～4096）和色深 `DSH_DESKTOP_DEPTH`（`16` 或 `24`，默认 `24`）。直接使用 `docker run` 启用 noVNC 时，需显式启用两个开关、传入独立密码并使用 `-p 127.0.0.1:6080:6080`。
+
+**仅限可信的单用户环境。** noVNC 的密码与 DSH 登录独立，静态页面不要求密码，连接桌面时才验证。默认 HTTP/WebSocket 不加密，勿直接暴露到公网或不可信的容器网络；远程访问请用 SSH 隧道等加密连接。共享桌面的进程和能访问该显示的 Agent 可以看到同一个屏幕、剪贴板和登录状态，能操作终端；文件沙箱不隔离桌面输入。不要将不可信任务与个人账号放在同一桌面。
+
 ## 镜像内容
 
 | 组件 | 固定版本或内容 |
@@ -38,6 +68,7 @@ docker compose up -d
 | QQ 机器人插件 | `@tencent-connect/dsh-qqbot@0.5.6` |
 | Mnemon CLI | `@mnemon-dev/mnemon@0.2.15` |
 | 浏览器自动化 | Debian Chromium、`agent-browser@0.45.0`，支持 amd64、arm64 |
+| 可选桌面 | Xvfb、Openbox、xterm、x11vnc、noVNC、websockify、xdotool、wmctrl、xclip、scrot |
 | Python | Debian Python 3.11、uv `0.9.11`、python-docx、openpyxl、python-pptx、pypdf |
 | GitHub CLI | Debian `gh`，支持 amd64、arm64 |
 | 日常工具 | Bash、Git、SSH、curl、rg、jq、zip/unzip、ffmpeg、中文字体 |
@@ -64,7 +95,19 @@ docker compose exec --user node dsh agent-browser screenshot /home/node/workspac
 docker compose exec --user node dsh agent-browser close
 ```
 
-不同任务可用 `--session 名称` 隔离浏览器会话。需要跨容器重建保留登录状态时，用 `--profile /home/node/.config/agent-browser/任务名称` 指定持久化浏览器目录；同一目录只供一个活动会话使用。截图、下载和导出的状态文件放到 `/home/node` 下，即可随现有数据目录持久化。代理可以通过 `agent-browser skills get core` 读取与安装版本对应的操作说明。
+默认使用临时浏览器，不全局指定 `--profile`。并行任务使用不同的 `--session 名称`，每条命令沿用对应名称。`--session` 只区分运行中的会话，不持久化账号。代理可通过 `agent-browser skills get core` 读取与安装版本对应的内置说明。Mnemon 可记住使用偏好，不用它存储密码、Cookie 或令牌。
+
+需要长期登录时，使用唯一的 `main` Profile。启用桌面后，右键菜单和以下命令使用同一目录。`docker compose exec` 不继承入口脚本动态设置的 `DISPLAY`，因此需要显式传入：
+
+```sh
+docker compose exec --user node -e DISPLAY=:99 dsh agent-browser --session main --headed --profile /home/node/.config/agent-browser/main tab new about:blank
+docker compose exec --user node dsh agent-browser --session main snapshot -i
+docker compose exec --user node dsh agent-browser --session main close
+```
+
+无头使用时省略 `-e DISPLAY=:99` 和 `--headed`。同一 Profile 不要由多个实例并发使用，改变显示模式前先关闭会话。Compose 固定主机名为 `dsh`；正常停止 Web 时会尝试先关闭 `main` 再退出桌面。避免强制终止容器，不要让多个容器共用同一份 Home。持久 Cookie 和站点本地数据可以保留，但临时 Cookie、已过期的登录状态和运行中的程序不保证恢复。
+
+默认 `workspace-write` 沙箱不放开整个 Home。临时任务可在同一次沙箱命令里用 `export AGENT_BROWSER_SOCKET_DIR="$(mktemp -d)"` 后完成打开、操作和关闭。使用主浏览器需要授权访问其会话目录和 Profile；权限不足时请求用户确认。桌面使用 `:99` 和容器内的 Xauthority，不挂载宿主机显示器或共享宿主机 `/tmp`。
 
 Compose 为浏览器设置 `1gb` 的 `/dev/shm`。agent-browser 会自动适配 Docker/Podman 中的浏览器沙箱与共享内存限制。使用其他自动化库时，显式指定 `/usr/bin/chromium`；Playwright 的 `chromium.launch()` 需要传入 `executablePath`，容器环境通常还需要 `args: ['--no-sandbox']`。
 
@@ -88,6 +131,7 @@ Compose 把宿主机 `./data` 挂载到容器 `/home/node`。因此容器中的 
 
 ```text
 /opt/dsh/                              DSH 主程序和镜像内置依赖
+/opt/dsh-seed/AGENTS.md                默认全局指引
 /opt/dsh-seed/profiles/web/             完整预装 profile，供初始化和内置插件更新
 /opt/dsh-image/versions.json            镜像组件版本清单
 
@@ -103,7 +147,9 @@ Compose 把宿主机 `./data` 挂载到容器 `/home/node`。因此容器中的 
 │   └── workspace/                     QQ 默认工作区
 ├── .mnemon/                           记忆、档案、Provider 状态
 ├── .agents/                           共享 AGENTS.md 与 skills
-├── .config/
+├── .config/agent-browser/main/         主浏览器 Profile
+├── Desktop/ Documents/ Downloads/      桌面、文档、下载
+├── Pictures/ Videos/ Applications/     图片、视频、用户应用
 ├── .local/                            用户全局 CLI 与 pnpm 数据
 ├── .cache/
 └── workspaces/
@@ -113,6 +159,12 @@ Compose 把宿主机 `./data` 挂载到容器 `/home/node`。因此容器中的 
 QQ 机器人默认使用 `/home/node/.dsh-qqbot/workspace`。如果希望 QQ 项目也集中在 `workspaces` 下，可以创建 `/home/node/workspaces/qqbot`，然后在插件配置中将 `cwd` 设为该目录。容器内工作区的绝对路径应保持稳定：mnemon 的集中工作区模式根据路径生成存储 ID。
 
 入口脚本先准备持久化目录权限，随后以 `node` 用户（UID/GID `1000:1000`）运行。默认 Compose 保留这一初始化流程；若自行设置 `user: 1000:1000`，需要提前确保挂载目录及工作目录可写。恢复的旧目录如果属于其他 UID，可将 `DSH_FIX_PERMISSIONS=1` 用于一次启动，完成后恢复为 `0`。
+
+### 全局 AGENTS.md
+
+镜像将 [默认浏览器指引](defaults/AGENTS.md) 打包到 `/opt/dsh-seed/AGENTS.md`。每次启动时，如果 `~/.agents/AGENTS.md` 和 `~/.dsh/AGENTS.md` 都不存在，入口脚本就以 `node` 用户将默认文件复制到 `~/.agents/AGENTS.md`。已有部署升级时也会补齐，不受 `DSH_SYNC_PLUGINS` 影响。
+
+可直接编辑宿主机的 `./data/.agents/AGENTS.md`。重启或更换镜像不会覆盖已有文件，也不会追加新指令。保留空文件可停用默认指引；需要恢复当前镜像的默认值时，先备份并移走该文件，确认另一处没有全局指令，再重启容器。
 
 ### 首次启动和镜像升级
 

@@ -38,8 +38,13 @@ trap cleanup EXIT
 
 start_web() {
     local image="$1"
+    local desktop_options=()
+    if [[ "${2:-}" == desktop ]]; then
+        desktop_options=(--env DSH_DESKTOP_ENABLED=1 --env DSH_NOVNC_ENABLED=1
+            --env DSH_NOVNC_PASSWORD=OnlyTest --env DSH_DESKTOP_RESOLUTION=1280x800)
+    fi
     "$container_engine" run -d --name "$test_container" \
-        --shm-size 1g \
+        --hostname dsh --shm-size 1g "${desktop_options[@]}" \
         "${security_options[@]}" \
         --volume "$test_volume:/home/node" --publish 127.0.0.1::3080 \
         --env DSH_PUBLIC_URL=http://localhost:3080/ \
@@ -62,10 +67,38 @@ start_web() {
     return 1
 }
 
+check_desktop() {
+    printf 'Checking the desktop, noVNC login and persistent Chromium...\n'
+    "$container_engine" exec --user node --env DISPLAY=:99 "$test_container" bash -euc '
+        wmctrl -m | rg -q "Name: Openbox"
+        test "$(bwrap --ro-bind / / --dev /dev --unshare-pid --proc /proc --die-with-parent \
+            --tmpfs /tmp -- xdotool getdisplaygeometry)" = "1280 800"
+        agent-browser --session viewer open "http://127.0.0.1:6080/vnc.html?autoconnect=true"
+        agent-browser --session viewer wait "#noVNC_password_input"
+        agent-browser --session viewer fill "#noVNC_password_input" OnlyTest
+        agent-browser --session viewer click "#noVNC_credentials_button"
+        agent-browser --session viewer wait --fn "document.documentElement.classList.contains(\"noVNC_connected\")"
+        agent-browser --session viewer close
+        profile="$HOME/.config/agent-browser/main"
+        agent-browser --session main --headed --profile "$profile" tab new about:blank
+        test -L "$profile/SingletonLock"
+        scrot "$HOME/Pictures/desktop.png"
+        test -s "$HOME/Pictures/desktop.png"
+    '
+    "$container_engine" stop --time 45 "$test_container" >/dev/null
+    "$container_engine" run --rm --network none --volume "$test_volume:/home/node" "$test_image" bash -euc '
+        profile="$HOME/.config/agent-browser/main"
+        test -s "$profile/Default/Preferences"
+        test ! -L "$profile/SingletonLock"
+    '
+}
+
 check_runtime() {
     "$container_engine" exec --user node "$test_container" bash -euc '
         test "$(id -u)" = 1000
         test "$HOME" = /home/node
+        test -w "$DSH_AGENTS_HOME/AGENTS.md"
+        rg --quiet "agent-browser skills get core" "$DSH_AGENTS_HOME/AGENTS.md"
         dsh --version
         mnemon --version
         gh --version
@@ -214,7 +247,7 @@ snapshot_profile > "$temporary_directory/profile-before.sha256"
 printf 'Recreating the container with the same home using %s...\n' "$test_image"
 "$container_engine" stop --time 45 "$test_container" >/dev/null
 "$container_engine" rm "$test_container" >/dev/null
-start_web "$test_image"
+start_web "$test_image" desktop
 snapshot_profile > "$temporary_directory/profile-after.sha256"
 if ! cmp -s "$temporary_directory/profile-before.sha256" "$temporary_directory/profile-after.sha256"; then
     printf 'The target image changed user plugin versions, enablement or configuration.\n' >&2
@@ -238,9 +271,11 @@ check_image_plugins
 check_web
 if [[ -n "${DSH_TEST_UPGRADE_FROM:-}" ]]; then
     check_runtime
+    check_desktop
     printf 'Upgrade test passed: built-in plugins follow the image, user plugins and configuration are preserved; Web, memory, QQ Bot state, and workspace remain usable.\n'
 else
     "$container_engine" exec --user node "$test_container" \
         test -s /home/node/workspaces/default/docker-browser-smoke.png
+    check_desktop
     printf 'Smoke test passed: built-in plugin synchronization, DSH bubblewrap and browser automation work; user plugins, configuration, memory, QQ Bot state, and workspace survive container recreation.\n'
 fi
