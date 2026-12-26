@@ -81,9 +81,19 @@ check_desktop() {
         agent-browser --session viewer wait --fn "document.querySelector(\"canvas\")?.getContext(\"2d\")
             .getImageData(0, 0, 8, 8).data.some((value, index) => index % 4 !== 3 && value > 0)"
         agent-browser --session viewer close
+        open_main() {
+            xdotool mousemove 100 100 click 3 key Down Return
+            timeout 15 xdotool search --sync --onlyvisible --class "^chromium$" >/dev/null
+        }
         profile="$HOME/.config/agent-browser/main"
-        agent-browser --session main --headed --profile "$profile" tab new chrome://sandbox/
+        open_main
+        agent-browser --session main open chrome://sandbox/
         agent-browser --session main get text body | grep -Fq "You are adequately sandboxed."
+        xdotool key ctrl+1
+        timeout 5 xdotool getactivewindow windowminimize --sync
+        open_main
+        agent-browser --session main tab list --json | jq -e ".data.tabs | length == 1" >/dev/null
+        xdotool getactivewindow getwindowname | grep -Fq "Sandbox Status"
         test -L "$profile/SingletonLock"
         scrot "$HOME/Pictures/desktop.png"
         test -s "$HOME/Pictures/desktop.png"

@@ -99,10 +99,10 @@ docker compose exec --user node dsh agent-browser close
 
 默认使用临时浏览器，不全局指定 `--profile`。并行任务使用不同的 `--session 名称`，每条命令沿用对应名称。`--session` 只区分运行中的会话，不持久化账号。代理可通过 `agent-browser skills get core` 读取与安装版本对应的内置说明。Mnemon 可记住使用偏好，不用它存储密码、Cookie 或令牌。
 
-需要长期登录时，使用唯一的 `main` Profile。启用桌面后，右键菜单和以下命令使用同一目录。`docker compose exec` 不继承入口脚本动态设置的 `DISPLAY`，因此需要显式传入：
+需要长期登录时，使用唯一的 `main` Profile。桌面右键菜单首次启动 Chromium 时只打开一个空白标签页，再次点击会唤起已有窗口，保留当前页面。下面的 `tab list` 命令会启动或复用同一会话并列出标签页。`docker compose exec` 不继承入口脚本动态设置的 `DISPLAY`，因此需要显式传入：
 
 ```sh
-docker compose exec --user node -e DISPLAY=:99 dsh agent-browser --session main --headed --profile /home/node/.config/agent-browser/main tab new about:blank
+docker compose exec --user node -e DISPLAY=:99 dsh agent-browser --session main --headed --profile /home/node/.config/agent-browser/main --args --no-startup-window tab list
 docker compose exec --user node dsh agent-browser --session main snapshot -i
 docker compose exec --user node dsh agent-browser --session main close
 ```

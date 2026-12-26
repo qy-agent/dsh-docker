@@ -3,7 +3,10 @@
   <menu id="root-menu" label="DSH">
     <item label="Chromium · main">
       <action name="Execute">
-        <command>agent-browser --session main --headed --profile /home/node/.config/agent-browser/main tab new about:blank</command>
+        <command>sh -c '
+          profile="$HOME/.config/agent-browser/main"
+          wmctrl -xa "chromium ($profile)" || exec agent-browser --session main --headed --profile "$profile" --args --no-startup-window tab list &gt;/dev/null
+        '</command>
       </action>
     </item>
     <item label="Terminal">
