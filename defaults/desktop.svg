@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1200" viewBox="0 0 1920 1200">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#102441"/>
+      <stop offset=".52" stop-color="#235679"/>
+      <stop offset=".78" stop-color="#76b9bf"/>
+      <stop offset="1" stop-color="#ffd7ac"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffdfb4" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#ffdfb4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1200" fill="url(#sky)"/>
+  <circle cx="1470" cy="816" r="435" fill="url(#glow)"/>
+  <circle cx="1470" cy="816" r="78" fill="#fff1d6"/>
+  <path fill="#508aa2" d="M0 758 Q266 877 541 825 T1082 865 T1580 814 T1920 750 V1200 H0Z"/>
+  <path fill="#316784" d="M0 668 C330 703 468 1028 900 939 S1370 950 1920 809 V1200 H0Z"/>
+  <path fill="#204966" d="M0 816 C384 1008 680 911 967 1011 S1613 840 1920 873 V1200 H0Z"/>
+  <path fill="#142d4a" d="M0 911 C427 905 413 1141 973 1096 S1552 1093 1920 938 V1200 H0Z"/>
+  <g fill="#f2f9ff" text-anchor="middle" font-family="Noto Sans CJK SC, sans-serif">
+    <text x="960" y="482" font-size="58" font-weight="bold" letter-spacing="5">DSH</text>
+    <text x="960" y="548" font-size="30">右键点击桌面，打开浏览器或终端</text>
+  </g>
+</svg>

@@ -68,10 +68,11 @@ if [[ "$desktop" == 1 ]]; then
     export XAUTHORITY=/run/dsh-desktop/Xauthority
     : > "$XAUTHORITY"
     printf 'add %s . %s\n' "$DISPLAY" "$(mcookie)" | xauth -q
-    start_service Xvfb "$DISPLAY" -screen 0 "${resolution}x${depth}" -nolisten tcp -noreset -auth "$XAUTHORITY"
+    start_service Xvfb "$DISPLAY" -screen 0 "${resolution}x${depth}" -s 0 -nolisten tcp -noreset -auth "$XAUTHORITY"
     wait_ready xdotool getdisplaygeometry
     start_service openbox
     wait_ready wmctrl -m
+    hsetroot -cover /etc/xdg/openbox/desktop.svg
     printf 'dsh-docker: Openbox ready on %s (%sx%s).\n' "$DISPLAY" "$resolution" "$depth"
     if [[ "$novnc" == 1 ]]; then
         password_file="$(mktemp /run/dsh-desktop/passwd.XXXXXX)"

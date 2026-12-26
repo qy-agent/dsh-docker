@@ -65,7 +65,7 @@ LABEL org.opencontainers.image.title="deepseek-harness with mnemon and QQ Bot" \
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        novnc openbox scrot websockify wmctrl x11vnc xauth xclip xdotool xterm xvfb \
+        hsetroot novnc openbox scrot websockify wmctrl x11vnc xauth xclip xdotool xterm xvfb \
     && rm -rf /var/lib/apt/lists/* \
     && install -d -o node -g node -m 0700 /run/dsh-desktop \
     && install -d -m 1777 /tmp/.X11-unix
@@ -100,7 +100,8 @@ COPY --from=dependencies /opt/dsh/ /opt/dsh/
 COPY --from=dependencies /opt/dsh-seed/ /opt/dsh-seed/
 COPY --from=dependencies /opt/dsh-image/ /opt/dsh-image/
 COPY --chmod=0644 defaults/AGENTS.md /opt/dsh-seed/AGENTS.md
-COPY --chmod=0644 defaults/menu.xml /etc/xdg/openbox/menu.xml
+COPY --chmod=0644 defaults/menu.xml defaults/desktop.svg /etc/xdg/openbox/
+COPY --chmod=0644 scripts/chromium-sandbox.sh /etc/chromium.d/dsh-sandbox
 COPY scripts/entrypoint.sh /usr/local/bin/dsh-entrypoint
 COPY scripts/run-web.sh scripts/web-options.mjs scripts/healthcheck.mjs scripts/sync-profile.mjs /usr/local/lib/dsh-docker/
 COPY LICENSE /usr/local/share/licenses/dsh-docker/LICENSE

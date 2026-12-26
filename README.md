@@ -49,7 +49,7 @@ docker compose up -d
 
 使用本地构建的镜像时，执行 `DSH_IMAGE=dsh-docker:local docker compose up -d --pull never`。
 
-启用 noVNC 后，默认在宿主机打开 `http://127.0.0.1:6080/vnc.html`，点击连接并输入桌面密码。Openbox 默认没有任务栏，**右键点击空白桌面**可打开 `Chromium · main` 或终端，`Alt+Tab` 切换窗口。关闭 noVNC 网页只会断开查看，不会关闭桌面程序。
+启用 noVNC 后，默认在宿主机打开 `http://127.0.0.1:6080/vnc.html`，点击连接并输入桌面密码。连接后会显示带有右键提示的 DSH 壁纸。Openbox 默认没有任务栏，**右键点击桌面**可打开 `Chromium · main` 或终端，`Alt+Tab` 切换窗口。旧版镜像的空桌面是纯黑色，也可直接右键打开菜单。关闭 noVNC 网页只会断开查看，不会关闭桌面程序。
 
 **从可信局域网访问桌面**：在 `.env` 中将 `DSH_NOVNC_PUBLISH_ADDRESS` 设为 Docker 宿主机的局域网 IP，例如 `DSH_NOVNC_PUBLISH_ADDRESS=192.168.1.10`。执行 `docker compose up -d` 后，其他设备用浏览器打开 `http://192.168.1.10:6080/vnc.html`。可用 `docker compose port dsh 6080` 核对实际映射。此设置独立于 DSH Web 的 `DSH_PUBLISH_ADDRESS`，不需要同时开放 Web。
 
@@ -111,7 +111,9 @@ docker compose exec --user node dsh agent-browser --session main close
 
 默认 `workspace-write` 沙箱不放开整个 Home。临时任务可在同一次沙箱命令里用 `export AGENT_BROWSER_SOCKET_DIR="$(mktemp -d)"` 后完成打开、操作和关闭。使用主浏览器需要授权访问其会话目录和 Profile；权限不足时请求用户确认。桌面使用 `:99` 和容器内的 Xauthority，不挂载宿主机显示器或共享宿主机 `/tmp`。
 
-Compose 为浏览器设置 `1gb` 的 `/dev/shm`。agent-browser 会自动适配 Docker/Podman 中的浏览器沙箱与共享内存限制。使用其他自动化库时，显式指定 `/usr/bin/chromium`；Playwright 的 `chromium.launch()` 需要传入 `executablePath`，容器环境通常还需要 `args: ['--no-sandbox']`。
+Compose 为浏览器设置 `1gb` 的 `/dev/shm`。`agent-browser` 在容器中会自动添加 `--no-sandbox`。镜像通过 Debian 的 `/etc/chromium.d/dsh-sandbox` 启动配置移除该参数，让有头和无头浏览器都使用 Chromium 自身的沙箱。使用其他自动化库时，请指定 `/usr/bin/chromium`。
+
+在浏览器打开 `chrome://sandbox/`，应看到 `You are adequately sandboxed.`。如果启动时报 `No usable sandbox!`，请确认以 `node` 用户运行，并检查宿主机是否支持非特权用户命名空间和[项目的容器配置](#dsh-沙箱)。直接用默认参数运行 `docker run` 可能不满足这些条件；镜像不会自动退回无沙箱模式。
 
 ### GitHub CLI
 

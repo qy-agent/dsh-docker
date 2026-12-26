@@ -78,9 +78,12 @@ check_desktop() {
         agent-browser --session viewer fill "#noVNC_password_input" OnlyTest
         agent-browser --session viewer click "#noVNC_credentials_button"
         agent-browser --session viewer wait --fn "document.documentElement.classList.contains(\"noVNC_connected\")"
+        agent-browser --session viewer wait --fn "document.querySelector(\"canvas\")?.getContext(\"2d\")
+            .getImageData(0, 0, 8, 8).data.some((value, index) => index % 4 !== 3 && value > 0)"
         agent-browser --session viewer close
         profile="$HOME/.config/agent-browser/main"
-        agent-browser --session main --headed --profile "$profile" tab new about:blank
+        agent-browser --session main --headed --profile "$profile" tab new chrome://sandbox/
+        agent-browser --session main get text body | grep -Fq "You are adequately sandboxed."
         test -L "$profile/SingletonLock"
         scrot "$HOME/Pictures/desktop.png"
         test -s "$HOME/Pictures/desktop.png"

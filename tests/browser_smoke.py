@@ -29,6 +29,9 @@ html = """<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 screenshot = Path(os.environ["HOME"]) / "workspaces/default/docker-browser-smoke.png"
 
 try:
+    browser("open", "chrome://sandbox/")
+    sandbox_status = browser("get", "text", "body")
+    assert "You are adequately sandboxed." in sandbox_status, sandbox_status
     browser("open", "data:text/html;charset=utf-8," + quote(html))
     assert browser("get", "title") == "DSH Browser Smoke"
     assert 'button "确认"' in browser("snapshot", "-i")
