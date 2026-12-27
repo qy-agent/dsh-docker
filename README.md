@@ -65,7 +65,7 @@ docker compose up -d
 |---|---|
 | 基础镜像 | Node.js `24.22.3` / Debian Bookworm slim |
 | pnpm | `11.28.5` |
-| DSH | `0.3.0-rc.1`（上游 `next` 候选版本） |
+| DSH | `0.3.0-rc.5`（上游 `latest` 版本） |
 | dsh-mnemon | `0.5.67` |
 | QQ 机器人插件 | `@tencent-connect/dsh-qqbot@0.5.6` |
 | Mnemon CLI | `@mnemon-dev/mnemon@0.2.15` |
